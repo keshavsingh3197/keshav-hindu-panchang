@@ -18,6 +18,7 @@ builder.Services.AddSingleton<HybridDataStore>();
 builder.Services.AddSingleton<CentralAdminConfigReader>();
 builder.Services.AddSingleton<WorldCitySearchService>();
 builder.Services.AddSingleton<VedicPanchangCalculator>();
+builder.Services.AddSingleton<VedicRashifalService>();
 builder.Services.AddSingleton<VerifiedOnThisDayService>();
 builder.Services.AddSingleton<CulturalContentService>();
 builder.Services.AddSingleton<VideoCurationService>();
@@ -166,16 +167,6 @@ if (app.Environment.IsDevelopment())
 app.UseCors(CorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
-
-// Dedicated health endpoint for Render health checks
-app.MapGet("/health", (HybridDataStore store) => Results.Ok(new
-{
-    status = "Healthy",
-    service = "HinduPanchang.Api",
-    version = "2.0.0",
-    storage = store.StorageMode,
-    time = DateTime.UtcNow
-}));
 
 app.MapControllers();
 
