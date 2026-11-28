@@ -431,6 +431,7 @@ public sealed class CentralLocalizationService
             ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["panchang.nav.home"] = "Panchang",
+                ["panchang.nav.rashifal"] = "Rashifal",
                 ["panchang.nav.aarti"] = "Aarti & Chalisa",
                 ["panchang.nav.vrat"] = "Vrat & Festivals",
                 ["panchang.nav.videoHub"] = "3D Katha Hub",
@@ -448,6 +449,7 @@ public sealed class CentralLocalizationService
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["panchang.nav.home"] = "पंचांग",
+                ["panchang.nav.rashifal"] = "राशिफल",
                 ["panchang.nav.aarti"] = "आरती और चालीसा",
                 ["panchang.nav.vrat"] = "व्रत एवं त्यौहार",
                 ["panchang.nav.videoHub"] = "३डी कथा हब",

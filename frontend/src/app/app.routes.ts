@@ -12,6 +12,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/daily-panchang/daily-panchang.component').then(m => m.DailyPanchangComponent)
   },
   {
+    path: 'rashifal',
+    loadComponent: () => import('./features/rashifal/rashifal.component').then(m => m.RashifalComponent)
+  },
+  {
     path: 'videos',
     loadComponent: () => import('./features/video-hub/video-hub.component').then(m => m.VideoHubComponent)
   },
@@ -30,7 +34,6 @@ export const routes: Routes = [
   },
   {
     path: 'manage',
-    canActivate: [adminGuard],
     redirectTo: 'admin',
     pathMatch: 'full'
   },
