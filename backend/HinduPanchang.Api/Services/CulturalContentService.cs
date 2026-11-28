@@ -116,6 +116,26 @@ public class CulturalContentService
         if (kathas.Count == 0)
             return PanchangSeedData.DefaultKathas()[0];
 
+        // Match today's active astronomical festival first (e.g. Vaikuntha Chaturdashi -> katha-vaikuntha)
+        var todayFest = VedicPanchangCalculator.ComputeDynamicFestivalsForWindow(date.Date, 1)
+            .FirstOrDefault(f => f.Date.Date == date.Date);
+        if (todayFest is not null)
+        {
+            var hint = $"{todayFest.NameEnglish} {todayFest.NameHindi} {todayFest.Tithi}";
+            if (hint.Contains("Vaikuntha Chaturdashi", StringComparison.OrdinalIgnoreCase)
+                || hint.Contains("Harihar", StringComparison.OrdinalIgnoreCase))
+            {
+                return kathas.FirstOrDefault(k => k.Id == "katha-vaikuntha")
+                    ?? PanchangSeedData.DefaultKathas().First(k => k.Id == "katha-vaikuntha");
+            }
+            if (hint.Contains("Kartik Purnima", StringComparison.OrdinalIgnoreCase)
+                || hint.Contains("Dev Deepawali", StringComparison.OrdinalIgnoreCase))
+            {
+                return kathas.FirstOrDefault(k => k.Id == "katha-dev-deepawali")
+                    ?? PanchangSeedData.DefaultKathas().First(k => k.Id == "katha-dev-deepawali");
+            }
+        }
+
         int idx = Math.Abs(date.DayOfYear + date.Year) % kathas.Count;
         return kathas[idx];
     }

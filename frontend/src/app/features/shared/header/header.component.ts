@@ -18,6 +18,7 @@ import { LocaleService } from '../../../core/services/locale.service';
 
         <nav class="nav-links">
           <a routerLink="/panchang" routerLinkActive="active-nav">{{ locale.t('panchang.nav.home') }}</a>
+          <a routerLink="/rashifal" routerLinkActive="active-nav">🔮 {{ locale.t('panchang.nav.rashifal') }}</a>
           <a routerLink="/videos" routerLinkActive="active-nav">🎥 {{ locale.t('panchang.nav.videoHub') }}</a>
           <a routerLink="/itihaas" routerLinkActive="active-nav">📜 {{ locale.t('panchang.nav.itihaas') }}</a>
           <a routerLink="/festivals" routerLinkActive="active-nav">🪔 {{ locale.t('panchang.nav.vrat') }}</a>

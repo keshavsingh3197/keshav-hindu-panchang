@@ -645,4 +645,36 @@ public class HinduPanchangTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public async Task ComputeDynamicFestivals_And_DailyKatha_Include_VaikunthaChaturdashi_HariharMilan_And_MajorFestivals()
+    {
+        var nov23 = new DateTime(2026, 11, 23);
+        var yearFests = VedicPanchangCalculator.ComputeDynamicFestivalsForWindow(new DateTime(2026, 1, 1), 366);
+
+        var vaikuntha = yearFests.FirstOrDefault(f => f.Date.Date == nov23 && f.NameEnglish.Contains("Vaikuntha Chaturdashi", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(vaikuntha);
+        Assert.Contains("Harihar Milan", vaikuntha!.NameEnglish);
+        Assert.Contains("हरिहर मिलन", vaikuntha.NameHindi);
+
+        Assert.Contains(yearFests, f => f.NameEnglish.Contains("Chhath Puja", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(yearFests, f => f.NameEnglish.Contains("Naraka Chaturdashi", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(yearFests, f => f.NameEnglish.Contains("Kalabhairava Jayanti", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(yearFests, f => f.NameEnglish.Contains("Dattatreya Jayanti", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(yearFests, f => f.NameEnglish.Contains("Anant Chaturdashi", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(yearFests, f => f.NameEnglish.Contains("Guru Purnima", StringComparison.OrdinalIgnoreCase));
+
+        var root = CreateTempRoot();
+        try
+        {
+            var svc = new CulturalContentService(CreateStore(root));
+            var katha = await svc.GetDailyKathaAsync(nov23);
+            Assert.Contains("Harihar Milan", katha.Title);
+            Assert.Contains("Vaikuntha Chaturdashi", katha.Title);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }

@@ -492,57 +492,112 @@ public class VedicPanchangCalculator
             }
             prevSunRashi = curSunRashi;
 
-            // Major Muhurat-driven festivals (Pradosh / Nishita / Madhyahna / Aparahna)
-            if (!pradoshMonth.IsAdhika && pradoshMonth.PurnimantaIdx == 7 && pradoshTithi == 27) // Dhanteras Pradosh
+            // Major Muhurat-driven & Tithi-specific festivals (Pradosh / Nishita / Madhyahna / Aparahna / Udaya)
+            bool MatchPurnimantaMuhurat(LunarMonthInfo m, int t, int pIdxReq, int tithiReq) =>
+                !m.IsAdhika && m.PurnimantaIdx == pIdxReq && t == tithiReq;
+            bool MatchAmantaMuhurat(LunarMonthInfo m, int t, int aIdxReq, int tithiReq) =>
+                !m.IsAdhika && m.AmantaIdx == aIdxReq && t == tithiReq;
+
+            if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 7, 18)) // Kartika Krishna Chaturthi Moonrise/Pradosh -> Karwa Chauth
+            {
+                AddFestivalOnce(result, d, "dyn-karwa-chauth", "करवा चौथ (करक चतुर्थी)", "Karwa Chauth", "Kartika Krishna Chaturthi", "Kartika", "Major", true,
+                    "Sacred daylong Nirjala fast observed by married women for spouse longevity, peace, and family harmony.",
+                    "Dawn Sargi, evening Shiva-Parvati-Ganesha Karwa puja & Arghya upon Moonrise.",
+                    "Strict Nirjala fast broken only after sighting and worshipping the Moon.");
+            }
+            if (MatchPurnimantaMuhurat(riseMonth, riseTithi, 7, 22)) // Kartika Krishna Ashtami -> Ahoi Ashtami
+            {
+                AddFestivalOnce(result, d, "dyn-ahoi-ashtami", "अहोई अष्टमी", "Ahoi Ashtami", "Kartika Krishna Ashtami", "Kartika", "Major", true,
+                    "Motherly observance dedicated to Mata Ahoi Bhagavati praying for children's health and prosperity.",
+                    "Draw Ahoi Mata mandala, evening star darshan, Karwa water offering.",
+                    "Daytime Nirjala/Falahar fast concluded after sighting evening stars.");
+            }
+            if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 7, 27)) // Dhanteras Pradosh
             {
                 AddFestivalOnce(result, d, "dyn-dhanteras", "धनतेरस (धनत्रयोदशी)", "Dhanteras & Dhanvantari Jayanti", "Kartika Krishna Trayodashi", "Kartika", "Major", true,
                     "Honors Lord Dhanvantari (Ayurveda) and heralds the 5-day Deepawali festival.",
                     "Evening Yama Deepam at entrance, Dhanvantari & Kubera worship.",
                     "Prepare home lamps and sattvic sweets.");
             }
-            if (!pradoshMonth.IsAdhika && pradoshMonth.PurnimantaIdx == 7 && pradoshTithi == 29) // Deepawali Pradosh Amavasya
+            if (!riseMonth.IsAdhika && riseMonth.PurnimantaIdx == 7 && (riseTithi == 28 || kshayaTithi == 28)) // Naraka Chaturdashi
+            {
+                AddFestivalOnce(result, d, "dyn-naraka-chaturdashi", "नरक चतुर्दशी / छोटी दीपावली", "Naraka Chaturdashi (Chhoti Diwali)", "Kartika Krishna Chaturdashi", "Kartika", "Major", true,
+                    "Celebrates Bhagavan Shri Krishna's victory over Narakasura and morning Abhyanga Snan purification.",
+                    "Pre-dawn sesame-oil Abhyanga Snan, 14 earthen diyas, Kali/Hanuman Puja.",
+                    "Sattvic festive observance.");
+            }
+            if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 7, 29)) // Deepawali Pradosh Amavasya
             {
                 AddFestivalOnce(result, d, "dyn-diwali", "दीपावली (लक्ष्मी पूजन)", "Deepawali (Diwali)", "Kartika Amavasya (Pradosh)", "Kartika", "Major", true,
                     "Festival of Lights honoring Bhagavan Shri Rama's return to Ayodhya and Pradosh Kaal Lakshmi-Ganesha worship.",
                     "Pradosh Kaal Lakshmi-Ganesha Puja, lighting rows of earthen cow-ghee/mustard oil diyas.",
                     "Avoid tamasic foods; share mithai and light homes after sunset.");
             }
-            if (!nishitaMonth.IsAdhika && nishitaMonth.PurnimantaIdx == 11 && nishitaTithi == 28) // Phalguna Krishna Chaturdashi Nishita
+            if (MatchPurnimantaMuhurat(nishitaMonth, nishitaTithi, 7, 13)
+                || (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 7, 13) && riseTithi == 13)) // Vaikuntha Chaturdashi / Harihar Milan
+            {
+                AddFestivalOnce(result, d, "dyn-vaikuntha-chaturdashi", "वैकुंठ चतुर्दशी & हरिहर मिलन", "Vaikuntha Chaturdashi & Harihar Milan", "Kartika Shukla Chaturdashi", "Kartika", "Major", true,
+                    "Sacred Kartika Shukla Chaturdashi celebrating Harihar Milan — Lord Vishnu worshipped Lord Shiva at Kashi with 1,000 golden lotuses (offering his own Kamalnayan eye) and received the Sudarshana Chakra in cosmic unity.",
+                    "Arunodaya/Manikarnika Snan, Nishita Kaal (midnight) joint Vishnu-Shiva archana offering Tulsi to Shiva & Belpatra to Vishnu, and lighting 14 earthen diyas.",
+                    "Daylong Phalahar or single sattvic meal after Nishita Puja and Harihar Aarti.");
+            }
+            if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 1, 13) || MatchRiseOrKshaya(1, 13)) // Vaishakha Shukla Chaturdashi -> Narasimha Jayanti
+            {
+                AddFestivalOnce(result, d, "dyn-narasimha-jayanti", "श्री नरसिंह जयंती", "Narasimha Jayanti", "Vaishakha Shukla Chaturdashi", "Vaishakha", "Major", true,
+                    "Marks the dusk (Godhuli) incarnation of Bhagavan Narasimha from a palace pillar to protect Bhakta Prahlada.",
+                    "Twilight Godhuli Puja of Bhagavan Narasimha & Lakshmi, panaka & sweet offerings.",
+                    "Daytime Phalahar fast broken next sunrise.");
+            }
+            if (MatchPurnimantaMuhurat(nishitaMonth, nishitaTithi, 8, 22) || MatchPurnimantaMuhurat(noonMonth, noonTithi, 8, 22)) // Margashirsha Krishna Ashtami -> Kalabhairava Jayanti
+            {
+                AddFestivalOnce(result, d, "dyn-kalabhairava-jayanti", "कालभैरव जयंती (भैरव अष्टमी)", "Kalabhairava Jayanti", "Margashirsha Krishna Ashtami", "Margashirsha", "Major", true,
+                    "Celebrates the manifestation of Bhagavan Kalabhairava, guardian of Kashi and master of cosmic time.",
+                    "Evening Shiva-Kalabhairava aarti, mustard oil lamp, and feeding stray dogs with compassion.",
+                    "Sattvic single meal and Kalabhairava Ashtakam recitation.");
+            }
+            if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 8, 14) || MatchRiseOrKshaya(8, 14)) // Margashirsha Purnima -> Dattatreya Jayanti
+            {
+                AddFestivalOnce(result, d, "dyn-dattatreya-jayanti", "श्री दत्तात्रेय जयंती & मार्गशीर्ष पूर्णिमा", "Dattatreya Jayanti & Margashirsha Purnima", "Margashirsha Purnima", "Margashirsha", "Major", true,
+                    "Birth anniversary of Guru Dattatreya uniting Brahma, Vishnu & Maheshwara, honored on Margashirsha Purnima.",
+                    "Pradosh Dattatreya Puja, Guru Charitra paath, Satyanarayan katha & Anna Daan.",
+                    "Sattvic fast broken after Moon darshan.");
+            }
+            if (MatchAmantaMuhurat(nishitaMonth, nishitaTithi, 11, 28) || MatchPurnimantaMuhurat(nishitaMonth, nishitaTithi, 11, 28)) // Phalguna Krishna Chaturdashi Nishita
             {
                 AddFestivalOnce(result, d, "dyn-mahashivaratri", "महाशिवरात्रि", "Maha Shivaratri", "Phalguna Krishna Chaturdashi", "Phalguna", "Major", true,
                     "Great night of Lord Shiva symbolizing awareness over darkness and the cosmic Shiva-Shakti union.",
                     "Chatur-Prahara Abhishekam with milk, bilva leaves, honey & Ganga jal plus Om Namah Shivaya jagaran.",
                     "Daylong Phalahar or Nirjala fast concluded next morning.");
             }
-            if (!nishitaMonth.IsAdhika && nishitaMonth.AmantaIdx == 4 && nishitaTithi == 22) // Janmashtami Nishita
+            if (MatchAmantaMuhurat(nishitaMonth, nishitaTithi, 4, 22)) // Janmashtami Nishita
             {
                 AddFestivalOnce(result, d, "dyn-janmashtami", "श्री कृष्ण जन्माष्टमी", "Shri Krishna Janmashtami", "Bhadrapada Krishna Ashtami", "Bhadrapada", "Major", true,
                     "Sacred midnight birth celebration of Bhagavan Shri Krishna in Mathura.",
                     "Fasting through the day, midnight Abhishekam, cradle celebration, panchamrit and makhan-mishri bhog.",
                     "Fast until midnight Janma Darshan (Nishita Kaal).");
             }
-            if (!noonMonth.IsAdhika && noonMonth.AmantaIdx == 0 && noonTithi == 8) // Madhyahna Rama Navami
+            if (MatchAmantaMuhurat(noonMonth, noonTithi, 0, 8)) // Madhyahna Rama Navami
             {
                 AddFestivalOnce(result, d, "dyn-ramanavami", "श्री राम नवमी", "Shri Rama Navami", "Chaitra Shukla Navami", "Chaitra", "Major", true,
                     "Birth anniversary of Maryada Purushottam Bhagavan Shri Rama at noon Abhijit lagna in Ayodhya.",
                     "Recite Ramcharitmanas / Sundarakanda, noon Garbhagriha aarti, Panjiri offering.",
                     "Falahar fast until midday birth celebration.");
             }
-            if (!noonMonth.IsAdhika && noonMonth.AmantaIdx == 5 && noonTithi == 3) // Madhyahna Ganesh Chaturthi
+            if (MatchAmantaMuhurat(noonMonth, noonTithi, 5, 3)) // Madhyahna Ganesh Chaturthi
             {
                 AddFestivalOnce(result, d, "dyn-ganesh-chaturthi", "श्री गणेश चतुर्थी", "Ganesh Chaturthi", "Bhadrapada Shukla Chaturthi", "Bhadrapada", "Major", true,
                     "Celebrates the arrival of Vighnaharta Bhagavan Shri Ganesha.",
                     "Prana-Pratishtha of eco-friendly Ganesha murti, Durva grass & 21 Modak offerings.",
                     "Sattvic prasad and daily morning-evening Ganapati Aarti.");
             }
-            if (!aparMonth.IsAdhika && aparMonth.AmantaIdx == 6 && aparTithi == 9) // Aparahna Vijayadashami
+            if (MatchAmantaMuhurat(aparMonth, aparTithi, 6, 9)) // Aparahna Vijayadashami
             {
                 AddFestivalOnce(result, d, "dyn-dussehra", "विजयादशमी (दशहरा)", "Vijayadashami (Dussehra)", "Ashvina Shukla Dashami", "Ashvina", "Major", true,
                     "Celebrates victory of Dharma — Lord Rama's triumph over Ravana and Maa Durga's triumph over Mahishasura.",
                     "Shami tree worship, Aparajita Puja, and Shastra/book reverence.",
                     "Festive sattvic feast.");
             }
-            if (!pradoshMonth.IsAdhika && pradoshMonth.AmantaIdx == 11 && pradoshTithi == 14) // Pradosh Holika Dahan
+            if (MatchAmantaMuhurat(pradoshMonth, pradoshTithi, 11, 14)) // Pradosh Holika Dahan
             {
                 AddFestivalOnce(result, d, "dyn-holi", "होलिका दहन / फाल्गुन पूर्णिमा", "Holika Dahan & Phalguna Purnima", "Phalguna Purnima", "Phalguna", "Major", true,
                     "Symbolizes Prahlada's unwavering devotion and the triumph of truth over arrogance.",
@@ -589,6 +644,13 @@ public class VedicPanchangCalculator
                     "Kalash Sthapana, Akhand Jyoti, Durga Saptashati paath & Neem-Mishri prasad.",
                     "Nine-day sattvic Navratri vrat rules.");
             }
+            else if (MatchRiseOrKshaya(0, 2))
+            {
+                AddFestivalOnce(result, d, "dyn-gangaur", "गणगौर एवं मत्स्य जयंती", "Gangaur & Matsya Jayanti", "Chaitra Shukla Tritiya", "Chaitra", "Major", true,
+                    "Honors Goddess Parvati & Lord Shiva marital harmony (Gangaur) alongside Bhagavan Vishnu's Matsya avatar.",
+                    "Gauri-Shiva puja, floral archana & Matsya Purana remembrance.",
+                    "Traditional festive sattvic prasad.");
+            }
             else if (MatchRiseOrKshaya(0, 14))
             {
                 AddFestivalOnce(result, d, "dyn-hanuman-jayanti", "श्री हनुमान जयंती", "Hanuman Jayanti", "Chaitra Purnima", "Chaitra", "Major", true,
@@ -598,10 +660,73 @@ public class VedicPanchangCalculator
             }
             else if (MatchRiseOrKshaya(1, 2))
             {
-                AddFestivalOnce(result, d, "dyn-akshaya-tritiya", "अक्षय तृतीया", "Akshaya Tritiya", "Vaishakha Shukla Tritiya", "Vaishakha", "Major", true,
+                AddFestivalOnce(result, d, "dyn-akshaya-tritiya", "अक्षय तृतीया & परशुराम जयंती", "Akshaya Tritiya & Parashurama Jayanti", "Vaishakha Shukla Tritiya", "Vaishakha", "Major", true,
                     "Swayamsiddha (ever-auspicious) day symbolizing unending merit, dharma & new beginnings.",
                     "Vishnu-Lakshmi puja, water-pot/grain Daan, Parashurama Jayanti remembrance.",
                     "Charity of cool water, grains, and sattvic foods.");
+            }
+            else if (MatchRiseOrKshaya(1, 8))
+            {
+                AddFestivalOnce(result, d, "dyn-sita-navami", "जानकी नवमी (सीता नवमी)", "Sita Navami (Janaki Jayanti)", "Vaishakha Shukla Navami", "Vaishakha", "Major", true,
+                    "Celebrates the sacred manifestation of Mata Sita from Mother Earth in Mithila.",
+                    "Shri Rama-Janaki katha, yellow flower archana & sweet bhog.",
+                    "Light daytime Phalahar observance.");
+            }
+            else if (MatchRiseOrKshaya(1, 14))
+            {
+                AddFestivalOnce(result, d, "dyn-buddha-purnima", "बुद्ध पूर्णिमा / वैशाख पूर्णिमा", "Buddha Purnima (Vaishakha Purnima)", "Vaishakha Purnima", "Vaishakha", "Major", true,
+                    "Honors Siddhartha Gautama's birth, Enlightenment & Parinirvana alongside Satyanarayan Vrat.",
+                    "Morning holy bath, compassion charity, diya lighting & Satyanarayan Katha.",
+                    "Sattvic observance.");
+            }
+            else if (MatchRiseOrKshaya(2, 9))
+            {
+                AddFestivalOnce(result, d, "dyn-ganga-dussehra", "गंगा दशहरा", "Ganga Dussehra", "Jyeshtha Shukla Dashami", "Jyeshtha", "Major", true,
+                    "Commemorates Goddess Ganga's sacred descent from heaven to earth through King Bhagiratha's penance.",
+                    "River bath, ten-fold charity, Ganga Stotra & evening diya deepdan.",
+                    "Cooling sattvic meals and water charity.");
+            }
+            else if (MatchRiseOrKshaya(2, 10))
+            {
+                AddFestivalOnce(result, d, "dyn-nirjala-ekadashi", "निर्जला एकादशी", "Nirjala Ekadashi", "Jyeshtha Shukla Ekadashi", "Jyeshtha", "Major", true,
+                    "Foremost of all 24 Ekadashis (Pandava Bhimaseni Ekadashi) dedicated to Lord Vishnu.",
+                    "Vishnu Puja, water-pitcher (Jal-Kalash) charity & Tulsi archana.",
+                    "Strict grain-free (or waterless Bhimaseni) fast broken at Dwadashi Parana.");
+            }
+            else if (MatchRiseOrKshaya(2, 29))
+            {
+                AddFestivalOnce(result, d, "dyn-vat-savitri-amavasya", "वट सावित्री व्रत & शनि जयंती", "Vat Savitri Vrat & Shani Jayanti", "Jyeshtha Amavasya", "Jyeshtha", "Major", true,
+                    "Honors Mata Savitri's devotion reviving Satyavan under the sacred Banyan tree and Bhagavan Shani's birth.",
+                    "Vat Vriksha parikrama with sacred thread, Savitri-Satyavan katha & sesame oil diya.",
+                    "Fruits and sattvic observance.");
+            }
+            else if (MatchRiseOrKshaya(3, 1))
+            {
+                AddFestivalOnce(result, d, "dyn-rath-yatra", "जगन्नाथ रथ यात्रा", "Jagannath Rath Yatra", "Ashadha Shukla Dwitiya", "Ashadha", "Major", true,
+                    "Grand chariot festival of Lord Jagannath, Balabhadra & Subhadra journeying to Gundicha Temple.",
+                    "Chanting Jagannath Ashtakam, Bhajan & prasad distribution.",
+                    "Sattvic bhog prasad.");
+            }
+            else if (MatchRiseOrKshaya(3, 10))
+            {
+                AddFestivalOnce(result, d, "dyn-devshayani-ekadashi", "देवशयनी एकादशी (चातुर्मास प्रारंभ)", "Devshayani Ekadashi (Chaturmas Begins)", "Ashadha Shukla Ekadashi", "Ashadha", "Major", true,
+                    "Marks Lord Vishnu's four-month Cosmic Yoga-Nidra (Chaturmas) commencing Pandharpur Ashadhi Wari.",
+                    "Vishnu Sahasranama, Tulsi Puja, pious resolution for Chaturmas.",
+                    "Grain-free Ekadashi fast broken during Dwadashi Parana.");
+            }
+            else if (MatchRiseOrKshaya(3, 14))
+            {
+                AddFestivalOnce(result, d, "dyn-guru-purnima", "गुरु पूर्णिमा / व्यास पूर्णिमा", "Guru Purnima (Vyasa Purnima)", "Ashadha Purnima", "Ashadha", "Major", true,
+                    "Reveres Maharishi Veda Vyasa and expresses heartfelt gratitude to all spiritual and academic Gurus.",
+                    "Guru Paduka worship, Gita/Veda swadhyaya & Guru Vandana.",
+                    "Sattvic prasad sharing.");
+            }
+            else if (MatchRiseOrKshaya(4, 4))
+            {
+                AddFestivalOnce(result, d, "dyn-nag-panchami", "नाग पंचमी", "Nag Panchami", "Shravana Shukla Panchami", "Shravana", "Major", true,
+                    "Ancient reverence for Nagadevata (Ananta, Vasuki, Takshaka) symbolising ecological balance.",
+                    "Offer flowers, turmeric & pure prayers honoring Serpent Guardians of Earth.",
+                    "Daytime peaceful vrata observance.");
             }
             else if (MatchRiseOrKshaya(4, 14))
             {
@@ -610,12 +735,61 @@ public class VedicPanchangCalculator
                     "Morning Gayatri Upakarma, tying sacred Rakhi with tilak and aarti.",
                     "Sattvic festive celebration with family.");
             }
+            else if (MatchRiseOrKshaya(5, 2))
+            {
+                AddFestivalOnce(result, d, "dyn-hartalika-teej", "हरतालिका तीज", "Hartalika Teej", "Bhadrapada Shukla Tritiya", "Bhadrapada", "Major", true,
+                    "Honors Goddess Parvati's fierce penance winning Lord Shiva's hand on Bhadrapada Shukla Tritiya.",
+                    "Evening clay Shiva-Parvati murti worship & Hartalika Katha night vigil.",
+                    "Traditional Phalahar/Nirjala observance.");
+            }
+            else if (MatchRiseOrKshaya(5, 7))
+            {
+                AddFestivalOnce(result, d, "dyn-radha-ashtami", "श्री राधा अष्टमी", "Radha Ashtami", "Bhadrapada Shukla Ashtami", "Bhadrapada", "Major", true,
+                    "Celebrates the divine appearance of Shri Radha Rani in Barsana on Bhadrapada Shukla Ashtami.",
+                    "Madhyahna Radha-Krishna Puja, Bhajan kirtan & 56 bhog offerings.",
+                    "Daytime Phalahar fast until noon aarti.");
+            }
+            else if (MatchRiseOrKshaya(5, 13))
+            {
+                AddFestivalOnce(result, d, "dyn-anant-chaturdashi", "अनंत चतुर्दशी & गणेश विसर्जन", "Anant Chaturdashi & Ganesh Visarjan", "Bhadrapada Shukla Chaturdashi", "Bhadrapada", "Major", true,
+                    "Worships Bhagavan Ananta (Vishnu) with 14 sacred knots while bidding joyful farewell to Ganpati Bappa.",
+                    "Tie 14-knot Ananta Sutra, recite Ananta Katha & eco-friendly Ganesh Visarjan.",
+                    "Sattvic festive meal.");
+            }
+            else if (MatchRiseOrKshaya(5, 29))
+            {
+                AddFestivalOnce(result, d, "dyn-sarva-pitru-amavasya", "सर्व पितृ अमावस्या (महालय)", "Sarva Pitru Amavasya (Mahalaya)", "Ashvina Krishna Amavasya (Pitru Paksha End)", "Ashvina", "Major", true,
+                    "Culmination of 16-day Pitru Paksha expressing gratitude to all ancestors and departed elders.",
+                    "Morning Til-Jal Tarpan, Panchabali charity (cow, crow, dog & needy feeding).",
+                    "Sattvic midday Pitru prasad meal.");
+            }
             else if (MatchRiseOrKshaya(6, 0))
             {
                 AddFestivalOnce(result, d, "dyn-sharad-navratri", "शारदीय नवरात्रि प्रारंभ", "Sharad Navratri Begins", "Ashvina Shukla Pratipada", "Ashvina", "Major", true,
                     "Nine auspicious nights worshipping Nava Durga culminating in Dussehra.",
                     "Ghatasthapana, Lalita Sahasranama & Durga Saptashati.",
                     "Daily Phalahar or single-meal sattvic discipline.");
+            }
+            else if (MatchRiseOrKshaya(6, 7))
+            {
+                AddFestivalOnce(result, d, "dyn-maha-ashtami", "दुर्गा अष्टमी (महाष्टमी)", "Durga Ashtami (Maha Ashtami)", "Ashvina Shukla Ashtami", "Ashvina", "Major", true,
+                    "Eighth pivotal night of Sharad Navratri honoring Maa Mahagauri and Kanya Pujan.",
+                    "Sandhi Puja, Ashtami Havan, and respectful Kanya-Bhojan worship.",
+                    "Traditional Ashtami Phalahar & Halwa-Chana prasad.");
+            }
+            else if (MatchRiseOrKshaya(6, 8))
+            {
+                AddFestivalOnce(result, d, "dyn-maha-navami", "महानवमी (शारदीय नवरात्रि)", "Maha Navami", "Ashvina Shukla Navami", "Ashvina", "Major", true,
+                    "Culminates Navratri worship honoring Maa Siddhidatri and divine feminine grace.",
+                    "Navami Havan purnahuti, Ayudha/Shastra puja & Kanya Pujan.",
+                    "Complete Navratri fast during daytime Havan.");
+            }
+            else if (MatchRiseOrKshaya(6, 14))
+            {
+                AddFestivalOnce(result, d, "dyn-sharad-purnima", "शरद पूर्णिमा (कोजागरी) & वाल्मीकि जयंती", "Sharad Purnima & Valmiki Jayanti", "Ashvina Purnima", "Ashvina", "Major", true,
+                    "Luminous full-moon night of Ashvina when moonlight is believed to shower healing Amrit alongside Adi Kavi Valmiki Jayanti.",
+                    "Kojagari Lakshmi Puja, moonlight rice kheer offering & Ramayana remembrance.",
+                    "Share chilled moonlight kheer next dawn.");
             }
             else if (MatchRiseOrKshaya(7, 0))
             {
@@ -630,6 +804,27 @@ public class VedicPanchangCalculator
                     "Honors sacred sibling bonds inspired by Yamuna and Yamaraja.",
                     "Tilak, aarti, and prayers for sibling longevity and well-being.",
                     "Shared family meal.");
+            }
+            else if (MatchRiseOrKshaya(7, 5))
+            {
+                AddFestivalOnce(result, d, "dyn-chhath-puja", "छठ पूजा (सूर्य षष्ठी)", "Chhath Puja (Surya Shashthi)", "Kartika Shukla Shashthi", "Kartika", "Major", true,
+                    "Deeply revered four-day Vedic sun worship thanking Bhagavan Surya & Chhathi Maiya for life energy and family well-being.",
+                    "Evening Sandhya Arghya at river/pond offering Thekua & seasonal fruits, followed by dawn Usha Arghya.",
+                    "36-hour pure Nirjala observance by Vrati devotees.");
+            }
+            else if (MatchRiseOrKshaya(7, 7))
+            {
+                AddFestivalOnce(result, d, "dyn-gopashtami", "गोपाष्टमी", "Gopashtami", "Kartika Shukla Ashtami", "Kartika", "Major", true,
+                    "Celebrates the day young Shri Krishna and Balarama graduated to tending cows in Vrindavan.",
+                    "Gau Mata worship, fresh green fodder, jaggery feeding & Krishna Bhajan.",
+                    "Sattvic festive celebration.");
+            }
+            else if (MatchRiseOrKshaya(7, 8))
+            {
+                AddFestivalOnce(result, d, "dyn-akshaya-navami", "अक्षय नवमी (आंवला नवमी)", "Akshaya Navami (Amla Navami)", "Kartika Shukla Navami", "Kartika", "Major", true,
+                    "Marks the start of Satya Yuga and Kartika Vishnu puja beneath the sacred Amla (gooseberry) tree.",
+                    "Worship & share community sattvic meal beneath an Amla tree, charity (Daan).",
+                    "Pure sattvic vegetarian meal.");
             }
             else if (MatchRiseOrKshaya(7, 10))
             {
@@ -666,12 +861,54 @@ public class VedicPanchangCalculator
                     "Bhagavad Gita Chapter 12/15 or complete parayana, ghee diya & Gita Daan.",
                     "Grain-free Ekadashi Falahar fast.");
             }
+            else if (MatchRiseOrKshaya(9, 10))
+            {
+                AddFestivalOnce(result, d, "dyn-vaikuntha-ekadashi", "वैकुंठ एकादशी / पौष पुत्रदा एकादशी", "Vaikuntha Ekadashi (Pausha Putrada)", "Pausha Shukla Ekadashi", "Pausha", "Major", true,
+                    "Auspicious Ekadashi when temple Vaikuntha Dwara opens signifying Lord Vishnu's boundless grace.",
+                    "Early morning Vishnu Darshan, Vaikuntha Dwara passage & Vishnu Sahasranama.",
+                    "Grain-free Ekadashi vrat broken at Dwadashi Parana.");
+            }
+            else if (MatchRiseOrKshaya(9, 14))
+            {
+                AddFestivalOnce(result, d, "dyn-pausha-purnima", "पौष पूर्णिमा (शाकंभरी पूर्णिमा)", "Pausha Purnima (Magha Snan Begins)", "Pausha Purnima", "Pausha", "Major", true,
+                    "Marks the start of month-long Prayagraj Magh Mela Kalpavas & Shakambhari Devi Jayanti.",
+                    "Morning holy bath, Surya Arghya, Anna Daan & Satyanarayan Katha.",
+                    "Sattvic single meal after Moon darshan.");
+            }
             else if (MatchRiseOrKshaya(10, 4))
             {
                 AddFestivalOnce(result, d, "dyn-vasant-panchami", "वसंत पंचमी (सरस्वती पूजा)", "Vasant Panchami & Saraswati Puja", "Magha Shukla Panchami", "Magha", "Major", true,
                     "Celebrates Maa Saraswati (wisdom, music, arts) and welcomes spring (Vasant Ritu).",
                     "Wear yellow attire, Vidyarambham (children's learning initiation), offer yellow flowers.",
                     "Kesari sweet rice and sattvic prasad.");
+            }
+            else if (MatchRiseOrKshaya(10, 6))
+            {
+                AddFestivalOnce(result, d, "dyn-ratha-saptami", "रथ सप्तमी (सूर्य जयंती)", "Ratha Saptami (Surya Jayanti)", "Magha Shukla Saptami", "Magha", "Major", true,
+                    "Marks Lord Surya turning His seven-horse golden chariot northward toward summer light.",
+                    "Arunodaya bath with Arka leaves, Aditya Hridaya Stotra & sweet Kheer bhog to Surya.",
+                    "Sattvic single meal without salt until after Surya Arghya.");
+            }
+            else if (MatchRiseOrKshaya(10, 14))
+            {
+                AddFestivalOnce(result, d, "dyn-magha-purnima", "माघ पूर्णिमा & संत रविदास जयंती", "Magha Purnima & Sant Ravidas Jayanti", "Magha Purnima", "Magha", "Major", true,
+                    "Sacrosanct finale of Prayagraj Kalpavas and birth anniversary of Saint-Poet Guru Ravidas.",
+                    "Holy river Snan, til-vastra Daan, Guru Ravidas bhajans & Satyanarayan puja.",
+                    "Light daytime fast concluded after evening arghya.");
+            }
+            else if (MatchRiseOrKshaya(10, 29))
+            {
+                AddFestivalOnce(result, d, "dyn-mauni-amavasya", "मौनी अमावस्या (माघी अमावस्या)", "Mauni Amavasya", "Magha Amavasya", "Magha", "Major", true,
+                    "Sacred day of mindful silence (Mauna Vrat) and holy bathing during Magha Maas.",
+                    "Silent morning meditation, sesame-ghee charity & Pitru Tarpan.",
+                    "Daytime quiet sattvic observance.");
+            }
+            else if (!riseMonth.IsAdhika && riseMonth.PurnimantaIdx == 11 && riseTithi == 15) // Day after Holika Dahan
+            {
+                AddFestivalOnce(result, d, "dyn-rangwali-holi", "रंगवाली होली (धुलेंडी)", "Rangwali Holi (Dhulandi)", "Chaitra Krishna Pratipada", "Chaitra", "Major", true,
+                    "Joyful spring festival celebrating the victory of Prahlada's devotion and renewal of friendships.",
+                    "Morning Holika ash tilak, herbal gulaal & joyful community greetings.",
+                    "Festive gujiya, thandai and family gathering.");
             }
 
             // Recurring Ekadashi / Purnima / Amavasya (if not already added as a major named festival above)
