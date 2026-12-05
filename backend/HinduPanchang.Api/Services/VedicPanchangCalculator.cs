@@ -420,6 +420,7 @@ public class VedicPanchangCalculator
 
         var start = startDate.Date;
         int prevSunRashi = -1;
+        DateTime? holikaDahanDate = null;
 
         for (int offset = 0; offset <= daysCount; offset++)
         {
@@ -468,9 +469,14 @@ public class VedicPanchangCalculator
             int nishitaTithi = (int)Math.Floor(nishitaElong / 12.0) % 30;
             var nishitaMonth = DetermineLunarMonthAndYear(jdNishita, nishitaElong, nishitaTithi, d);
 
-            bool MatchRiseOrKshaya(int amantaIdxRequired, int targetTithi) =>
-                (!riseMonth.IsAdhika && riseMonth.AmantaIdx == amantaIdxRequired && riseTithi == targetTithi) ||
-                (kshayaTithi == targetTithi && !pradoshMonth.IsAdhika && pradoshMonth.AmantaIdx == amantaIdxRequired);
+            // Every festival rule names its month the way its label does: Purnimanta (North Indian). The match is
+            // done on the Amanta month, which does not roll over at Purnima, via AmantaIdxForPurnimanta.
+            bool MatchRiseOrKshaya(int purnimantaIdxRequired, int targetTithi)
+            {
+                int amantaIdxRequired = AmantaIdxForPurnimanta(purnimantaIdxRequired, targetTithi);
+                return (!riseMonth.IsAdhika && riseMonth.AmantaIdx == amantaIdxRequired && riseTithi == targetTithi) ||
+                    (kshayaTithi == targetTithi && !pradoshMonth.IsAdhika && pradoshMonth.AmantaIdx == amantaIdxRequired);
+            }
 
             int curSunRashi = (int)Math.Floor(riseSnap.SunNirayana / 30.0) % 12;
             if (prevSunRashi != -1 && curSunRashi != prevSunRashi)
@@ -494,9 +500,7 @@ public class VedicPanchangCalculator
 
             // Major Muhurat-driven & Tithi-specific festivals (Pradosh / Nishita / Madhyahna / Aparahna / Udaya)
             bool MatchPurnimantaMuhurat(LunarMonthInfo m, int t, int pIdxReq, int tithiReq) =>
-                !m.IsAdhika && m.PurnimantaIdx == pIdxReq && t == tithiReq;
-            bool MatchAmantaMuhurat(LunarMonthInfo m, int t, int aIdxReq, int tithiReq) =>
-                !m.IsAdhika && m.AmantaIdx == aIdxReq && t == tithiReq;
+                !m.IsAdhika && t == tithiReq && m.AmantaIdx == AmantaIdxForPurnimanta(pIdxReq, tithiReq);
 
             if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 7, 18)) // Kartika Krishna Chaturthi Moonrise/Pradosh -> Karwa Chauth
             {
@@ -562,47 +566,50 @@ public class VedicPanchangCalculator
                     "Pradosh Dattatreya Puja, Guru Charitra paath, Satyanarayan katha & Anna Daan.",
                     "Sattvic fast broken after Moon darshan.");
             }
-            if (MatchAmantaMuhurat(nishitaMonth, nishitaTithi, 11, 28) || MatchPurnimantaMuhurat(nishitaMonth, nishitaTithi, 11, 28)) // Phalguna Krishna Chaturdashi Nishita
+            if (MatchPurnimantaMuhurat(nishitaMonth, nishitaTithi, 11, 28)) // Phalguna Krishna Chaturdashi Nishita (Amanta Magha)
             {
                 AddFestivalOnce(result, d, "dyn-mahashivaratri", "महाशिवरात्रि", "Maha Shivaratri", "Phalguna Krishna Chaturdashi", "Phalguna", "Major", true,
                     "Great night of Lord Shiva symbolizing awareness over darkness and the cosmic Shiva-Shakti union.",
                     "Chatur-Prahara Abhishekam with milk, bilva leaves, honey & Ganga jal plus Om Namah Shivaya jagaran.",
                     "Daylong Phalahar or Nirjala fast concluded next morning.");
             }
-            if (MatchAmantaMuhurat(nishitaMonth, nishitaTithi, 4, 22)) // Janmashtami Nishita
+            if (MatchPurnimantaMuhurat(nishitaMonth, nishitaTithi, 5, 22)) // Janmashtami Nishita (Amanta Shravana)
             {
                 AddFestivalOnce(result, d, "dyn-janmashtami", "श्री कृष्ण जन्माष्टमी", "Shri Krishna Janmashtami", "Bhadrapada Krishna Ashtami", "Bhadrapada", "Major", true,
                     "Sacred midnight birth celebration of Bhagavan Shri Krishna in Mathura.",
                     "Fasting through the day, midnight Abhishekam, cradle celebration, panchamrit and makhan-mishri bhog.",
                     "Fast until midnight Janma Darshan (Nishita Kaal).");
             }
-            if (MatchAmantaMuhurat(noonMonth, noonTithi, 0, 8)) // Madhyahna Rama Navami
+            if (MatchPurnimantaMuhurat(noonMonth, noonTithi, 0, 8)) // Madhyahna Rama Navami
             {
                 AddFestivalOnce(result, d, "dyn-ramanavami", "श्री राम नवमी", "Shri Rama Navami", "Chaitra Shukla Navami", "Chaitra", "Major", true,
                     "Birth anniversary of Maryada Purushottam Bhagavan Shri Rama at noon Abhijit lagna in Ayodhya.",
                     "Recite Ramcharitmanas / Sundarakanda, noon Garbhagriha aarti, Panjiri offering.",
                     "Falahar fast until midday birth celebration.");
             }
-            if (MatchAmantaMuhurat(noonMonth, noonTithi, 5, 3)) // Madhyahna Ganesh Chaturthi
+            if (MatchPurnimantaMuhurat(noonMonth, noonTithi, 5, 3)) // Madhyahna Ganesh Chaturthi
             {
                 AddFestivalOnce(result, d, "dyn-ganesh-chaturthi", "श्री गणेश चतुर्थी", "Ganesh Chaturthi", "Bhadrapada Shukla Chaturthi", "Bhadrapada", "Major", true,
                     "Celebrates the arrival of Vighnaharta Bhagavan Shri Ganesha.",
                     "Prana-Pratishtha of eco-friendly Ganesha murti, Durva grass & 21 Modak offerings.",
                     "Sattvic prasad and daily morning-evening Ganapati Aarti.");
             }
-            if (MatchAmantaMuhurat(aparMonth, aparTithi, 6, 9)) // Aparahna Vijayadashami
+            if (MatchPurnimantaMuhurat(aparMonth, aparTithi, 6, 9)) // Aparahna Vijayadashami
             {
                 AddFestivalOnce(result, d, "dyn-dussehra", "विजयादशमी (दशहरा)", "Vijayadashami (Dussehra)", "Ashvina Shukla Dashami", "Ashvina", "Major", true,
                     "Celebrates victory of Dharma — Lord Rama's triumph over Ravana and Maa Durga's triumph over Mahishasura.",
                     "Shami tree worship, Aparajita Puja, and Shastra/book reverence.",
                     "Festive sattvic feast.");
             }
-            if (MatchAmantaMuhurat(pradoshMonth, pradoshTithi, 11, 14)) // Pradosh Holika Dahan
+            if (MatchPurnimantaMuhurat(pradoshMonth, pradoshTithi, 11, 14)) // Pradosh Holika Dahan
             {
-                AddFestivalOnce(result, d, "dyn-holi", "होलिका दहन / फाल्गुन पूर्णिमा", "Holika Dahan & Phalguna Purnima", "Phalguna Purnima", "Phalguna", "Major", true,
+                if (AddFestivalOnce(result, d, "dyn-holi", "होलिका दहन / फाल्गुन पूर्णिमा", "Holika Dahan & Phalguna Purnima", "Phalguna Purnima", "Phalguna", "Major", true,
                     "Symbolizes Prahlada's unwavering devotion and the triumph of truth over arrogance.",
                     "Evening Holika Puja with wheat ears, kumkum, coconut and Pradakshina.",
-                    "Next morning celebrates Rangwali Holi in harmony.");
+                    "Next morning celebrates Rangwali Holi in harmony."))
+                {
+                    holikaDahanDate = d;
+                }
             }
 
             if (!pradoshMonth.IsAdhika && pradoshTithi is 12 or 27 && !(pradoshMonth.PurnimantaIdx == 7 && pradoshTithi == 27))
@@ -756,7 +763,7 @@ public class VedicPanchangCalculator
                     "Tie 14-knot Ananta Sutra, recite Ananta Katha & eco-friendly Ganesh Visarjan.",
                     "Sattvic festive meal.");
             }
-            else if (MatchRiseOrKshaya(5, 29))
+            else if (MatchRiseOrKshaya(6, 29))
             {
                 AddFestivalOnce(result, d, "dyn-sarva-pitru-amavasya", "सर्व पितृ अमावस्या (महालय)", "Sarva Pitru Amavasya (Mahalaya)", "Ashvina Krishna Amavasya (Pitru Paksha End)", "Ashvina", "Major", true,
                     "Culmination of 16-day Pitru Paksha expressing gratitude to all ancestors and departed elders.",
@@ -903,7 +910,7 @@ public class VedicPanchangCalculator
                     "Silent morning meditation, sesame-ghee charity & Pitru Tarpan.",
                     "Daytime quiet sattvic observance.");
             }
-            else if (!riseMonth.IsAdhika && riseMonth.PurnimantaIdx == 11 && riseTithi == 15) // Day after Holika Dahan
+            else if (holikaDahanDate == d.AddDays(-1)) // Dhulandi is always the morning after Holika Dahan
             {
                 AddFestivalOnce(result, d, "dyn-rangwali-holi", "रंगवाली होली (धुलेंडी)", "Rangwali Holi (Dhulandi)", "Chaitra Krishna Pratipada", "Chaitra", "Major", true,
                     "Joyful spring festival celebrating the victory of Prahlada's devotion and renewal of friendships.",
@@ -949,7 +956,15 @@ public class VedicPanchangCalculator
         return result.OrderBy(f => f.Date).ToList();
     }
 
-    private static void AddFestivalOnce(
+    // Festival rules name months the Purnimanta way, as their labels do. Amanta and Purnimanta agree in Shukla
+    // paksha; in Krishna paksha (tithi >= 15) the Purnimanta month is already the next one, so Amanta is one behind.
+    private static int AmantaIdxForPurnimanta(int purnimantaIdx, int tithiIdx) =>
+        tithiIdx >= 15 ? (purnimantaIdx + 11) % 12 : purnimantaIdx;
+
+    // Returns false when the festival was already added: same id (ids are per Gregorian year), or same name within
+    // a fortnight. A festival recurs only after a full lunar year (>= ~350 days), so an id seen again sooner is a
+    // second match of the same occurrence; a genuine second occurrence in one Gregorian year gets a dated id.
+    private static bool AddFestivalOnce(
         List<FestivalItem> target,
         DateTime date,
         string id,
@@ -965,11 +980,20 @@ public class VedicPanchangCalculator
     {
         if (target.Any(f => f.NameEnglish.Equals(english, StringComparison.OrdinalIgnoreCase)
             && Math.Abs((f.Date.Date - date.Date).TotalDays) < 15))
-            return;
+            return false;
+
+        var fullId = $"{id}-{date:yyyy}";
+        var sameId = target.FirstOrDefault(f => f.Id == fullId);
+        if (sameId is not null)
+        {
+            if (Math.Abs((sameId.Date.Date - date.Date).TotalDays) < 340)
+                return false;
+            fullId = $"{id}-{date:yyyyMMdd}";
+        }
 
         target.Add(new FestivalItem
         {
-            Id = $"{id}-{date:yyyy}",
+            Id = fullId,
             NameHindi = hindi,
             NameEnglish = english,
             Date = DateTime.SpecifyKind(date.Date, DateTimeKind.Unspecified),
@@ -985,6 +1009,7 @@ public class VedicPanchangCalculator
             VerificationSource = "Lahiri Chitrapaksha Tithi Engine",
             VerificationUrl = "https://www.drikpanchang.com/"
         });
+        return true;
     }
 
     private static string GetEkadashiName(string purnimantaMonth, string paksha) => (purnimantaMonth, paksha) switch
