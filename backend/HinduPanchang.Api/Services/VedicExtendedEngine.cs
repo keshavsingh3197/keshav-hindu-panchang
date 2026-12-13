@@ -303,18 +303,26 @@ internal static class VedicExtendedEngine
             if (shubhTaras.Contains(rel)) goodNakshatras.Add(Nakshatras[n]);
         }
 
-        // Panchaka status check (Moon in last half of Dhanishta through Revati: Nirayana >= 293.33 deg -> Shatabhisha/PurvaBhadra/UttaraBhadra/Revati/Dhanishta half)
-        bool isPanchak = sunriseSnap.MoonNirayana >= 293.333333;
-        string panchakLabel = isPanchak ? (weekday switch
-        {
-            0 => "Roga Panchak (Sun)",
-            1 => "Raj Panchak (Mon)",
-            2 => "Agni Panchak (Tue)",
-            4 => "Mrityu/Nrip Panchak",
-            5 => "Chora Panchak (Fri)",
-            6 => "Mrityu Panchak (Sat)",
-            _ => "Panchaka Active"
-        }) : "None (Panchaka Free)";
+        // Accurate Panchak calculation (Moon sidereal longitude 300° to 360°: Kumbha & Meena / Dhanishta 2nd half through Revati)
+        // Evaluates the full Panchang day (Sunrise -> next Sunrise) so mid-day/evening starts & ends are captured accurately.
+        var panchakDetails = ComputePanchakDetails(
+            dateOnly,
+            tzOffsetHours,
+            sunriseMins,
+            panchangEndMins,
+            jdSunrise,
+            jdNextSunrise,
+            jdDayStart,
+            sunriseSnap.MoonNirayana,
+            nakshatraIdx);
+        bool isPanchak = panchakDetails.IsActive;
+        string panchakLabel = panchakDetails.IsActive
+            ? (panchakDetails.StartsToday
+                ? $"{panchakDetails.TypeName} (Begins {panchakDetails.StartTimeDisplay} · Ends {panchakDetails.EndDateDisplay} {panchakDetails.EndTimeDisplay})"
+                : panchakDetails.EndsToday
+                    ? $"{panchakDetails.TypeName} (Ends {panchakDetails.EndTimeDisplay})"
+                    : $"{panchakDetails.TypeName} (All Day · Ends {panchakDetails.EndDateDisplay} {panchakDetails.EndTimeDisplay})")
+            : "None (Panchak Free)";
 
         string agnivasa = (((tithiIdx + 1) + (weekday + 1) + 1) % 4) switch
         {
@@ -431,6 +439,7 @@ internal static class VedicExtendedEngine
             Varjyam = varjyamStr,
             DurMuhurtam = string.Join(" | ", durList),
             PanchakStatus = panchakLabel,
+            Panchak = panchakDetails,
             Baana = $"{(sunriseSnap.SunNirayana % 5 < 1 ? "Roga" : "Nripa / Agni checks")} (Slot {durSlot + 1})",
             AnandadiYoga = AnandadiCycle[anandIdx],
             TamilYoga = AnandadiCycle[anandIdx].Contains("Shubh") ? "Siddha Yoga (Shubh)" : "Marana / Prabhalarishta Caution",
@@ -498,6 +507,8 @@ internal static class VedicExtendedEngine
             sunriseMins + VedicSlotGulika(weekday) * daySlot, sunriseMins + (VedicSlotGulika(weekday) + 1) * daySlot, sunriseMins, panchangEndMins);
         if (vishaStart.HasValue && vishaEnd.HasValue)
             AddBand(chart.DoshaBands, "Varjyam", "Dosha", "ashubh", vishaStart.Value, vishaEnd.Value, sunriseMins, panchangEndMins);
+        if (panchakDetails.IsActive && panchakDetails.TodayWindowStartMinutes.HasValue && panchakDetails.TodayWindowEndMinutes.HasValue)
+            AddBand(chart.DoshaBands, panchakDetails.TypeName, "Panchak", "ashubh", panchakDetails.TodayWindowStartMinutes.Value, panchakDetails.TodayWindowEndMinutes.Value, sunriseMins, panchangEndMins);
 
         if (weekday != 3)
             AddBand(chart.AuspiciousBands, "Abhijit", "Auspicious", "shubh", solarNoon - 0.5 * dayMuhurta, solarNoon + 0.5 * dayMuhurta, sunriseMins, panchangEndMins);
@@ -962,6 +973,237 @@ internal static class VedicExtendedEngine
         char sign = totalMins >= 0 ? '+' : '-';
         int abs = Math.Abs(totalMins);
         return $"UTC{sign}{abs / 60:D2}:{abs % 60:D2}";
+    }
+
+    private static PanchakDetails ComputePanchakDetails(
+        DateTime dateOnly,
+        double tzOffsetHours,
+        double sunriseMins,
+        double panchangEndMins,
+        double jdSunrise,
+        double jdNextSunrise,
+        double jdDayStart,
+        double moonLonAtSunrise,
+        int nakshatraIdx)
+    {
+        double moonLonAtNextSunrise = VedicPanchangCalculator.ComputeAstronomicalSnapshot(jdNextSunrise).MoonNirayana;
+        bool inAtSunrise = moonLonAtSunrise >= 300.0;
+        bool entersDuringDay = !inAtSunrise && moonLonAtSunrise >= 270.0 && moonLonAtNextSunrise >= 300.0;
+
+        if (inAtSunrise || entersDuringDay)
+        {
+            double startJd = inAtSunrise
+                ? FindMoonLongitudeCrossingJd(jdSunrise, 300.0, searchForward: false)
+                : FindMoonLongitudeCrossingJd(jdSunrise, 300.0, searchForward: true);
+            double endJd = FindMoonLongitudeCrossingJd(Math.Max(jdSunrise, startJd), 0.0, searchForward: true);
+
+            DateTime startLocal = FromJulianDayLocal(startJd, tzOffsetHours);
+            DateTime endLocal = FromJulianDayLocal(endJd, tzOffsetHours);
+
+            bool startsToday = !inAtSunrise && startJd >= jdSunrise && startJd < jdNextSunrise;
+            bool endsToday = endJd > jdSunrise && endJd <= jdNextSunrise;
+            bool isFullDay = !startsToday && !endsToday;
+
+            double startMinsFromDayMidnight = (startJd - jdDayStart) * 1440.0 + tzOffsetHours * 60.0;
+            double endMinsFromDayMidnight = (endJd - jdDayStart) * 1440.0 + tzOffsetHours * 60.0;
+
+            double winStart = startsToday ? Math.Clamp(startMinsFromDayMidnight, sunriseMins, panchangEndMins) : sunriseMins;
+            double winEnd = endsToday ? Math.Clamp(endMinsFromDayMidnight, winStart, panchangEndMins) : panchangEndMins;
+
+            var (typeEn, typeHi, guideEn, guideHi) = ResolvePanchakType(startLocal.DayOfWeek);
+
+            string startDateDisp = startLocal.ToString("ddd, MMM dd, yyyy");
+            string endDateDisp = endLocal.ToString("ddd, MMM dd, yyyy");
+            string startTimeDisp = startLocal.ToString("hh:mm tt");
+            string endTimeDisp = endLocal.ToString("hh:mm tt");
+
+            string statusBadge = startsToday
+                ? $"Starts Today · {FormatEndLabel(startMinsFromDayMidnight)}"
+                : endsToday
+                    ? $"Ends Today · {FormatEndLabel(endMinsFromDayMidnight)}"
+                    : "Active All Day";
+
+            string statusBadgeHi = startsToday
+                ? $"आज {FormatHindiClock(startMinsFromDayMidnight)} से प्रारंभ"
+                : endsToday
+                    ? $"आज {FormatHindiClock(endMinsFromDayMidnight)} तक"
+                    : "दिनभर प्रभावी";
+
+            string summaryEn = startsToday
+                ? $"{typeEn} begins on {startDateDisp} at {startTimeDisp} and ends on {endDateDisp} at {endTimeDisp}."
+                : endsToday
+                    ? $"{typeEn} (started {startDateDisp}, {startTimeDisp}) ends today on {endDateDisp} at {endTimeDisp}."
+                    : $"{typeEn} is active all day ({startDateDisp} {startTimeDisp} to {endDateDisp} {endTimeDisp}).";
+
+            string summaryHi = startsToday
+                ? $"आज {startLocal.Day} {HindiMonthName(startLocal.Month)} को {FormatHindiClock(startMinsFromDayMidnight)} से {typeHi} प्रारंभ हो रहा है, जो {endLocal.Day} {HindiMonthName(endLocal.Month)} को {FormatHindiClock((endLocal.Hour * 60) + endLocal.Minute)} तक रहेगा।"
+                : endsToday
+                    ? $"{typeHi} आज {endLocal.Day} {HindiMonthName(endLocal.Month)} को {FormatHindiClock(endMinsFromDayMidnight)} समाप्त हो रहा है।"
+                    : $"आज {typeHi} दिनभर प्रभावी रहेगा (समाप्ति: {endLocal.Day} {HindiMonthName(endLocal.Month)}, {FormatHindiClock((endLocal.Hour * 60) + endLocal.Minute)})।";
+
+            string activeNak = startsToday ? "Dhanishta (3rd & 4th Pada)" : Nakshatras[nakshatraIdx];
+
+            return new PanchakDetails
+            {
+                IsActive = true,
+                StartsToday = startsToday,
+                EndsToday = endsToday,
+                IsFullDay = isFullDay,
+                StatusBadge = statusBadge,
+                StatusBadgeHindi = statusBadgeHi,
+                TypeName = typeEn,
+                TypeNameHindi = typeHi,
+                StartDateKey = startLocal.ToString("yyyy-MM-dd"),
+                StartDateDisplay = startDateDisp,
+                StartTimeDisplay = startTimeDisp,
+                EndDateKey = endLocal.ToString("yyyy-MM-dd"),
+                EndDateDisplay = endDateDisp,
+                EndTimeDisplay = endTimeDisp,
+                TodayWindowStartMinutes = Math.Round(winStart, 1),
+                TodayWindowEndMinutes = Math.Round(winEnd, 1),
+                CurrentNakshatra = activeNak,
+                SummaryEnglish = summaryEn,
+                SummaryHindi = summaryHi,
+                GuidanceEnglish = guideEn,
+                GuidanceHindi = guideHi
+            };
+        }
+
+        // Not active today — compute the next upcoming Panchak window for user convenience.
+        double nextStartJd = FindMoonLongitudeCrossingJd(jdNextSunrise, 300.0, searchForward: true);
+        double nextEndJd = FindMoonLongitudeCrossingJd(nextStartJd + 0.5, 0.0, searchForward: true);
+        DateTime nextStart = FromJulianDayLocal(nextStartJd, tzOffsetHours);
+        DateTime nextEnd = FromJulianDayLocal(nextEndJd, tzOffsetHours);
+        var (nextTypeEn, nextTypeHi, _, _) = ResolvePanchakType(nextStart.DayOfWeek);
+
+        return new PanchakDetails
+        {
+            IsActive = false,
+            StartsToday = false,
+            EndsToday = false,
+            IsFullDay = false,
+            StatusBadge = "Panchak Free",
+            StatusBadgeHindi = "पंचक मुक्त",
+            TypeName = nextTypeEn,
+            TypeNameHindi = nextTypeHi,
+            StartDateKey = nextStart.ToString("yyyy-MM-dd"),
+            StartDateDisplay = nextStart.ToString("ddd, MMM dd, yyyy"),
+            StartTimeDisplay = nextStart.ToString("hh:mm tt"),
+            EndDateKey = nextEnd.ToString("yyyy-MM-dd"),
+            EndDateDisplay = nextEnd.ToString("ddd, MMM dd, yyyy"),
+            EndTimeDisplay = nextEnd.ToString("hh:mm tt"),
+            CurrentNakshatra = Nakshatras[nakshatraIdx],
+            SummaryEnglish = $"No Panchak today. Next {nextTypeEn} begins {nextStart:MMM dd, yyyy} at {nextStart:hh:mm tt}.",
+            SummaryHindi = $"आज पंचक नहीं है। अगला {nextTypeHi} {nextStart.Day} {HindiMonthName(nextStart.Month)} को {FormatHindiClock((nextStart.Hour * 60) + nextStart.Minute)} से प्रारंभ होगा।",
+            GuidanceEnglish = "Panchak-free day — auspicious for travel, construction and regular sacred activities (subject to Rahu Kaal & Tithi).",
+            GuidanceHindi = "आज पंचक नहीं है — यात्रा व सामान्य शुभ कार्यों के लिए अनुकूल दिन (राहुकाल का ध्यान रखें)।"
+        };
+    }
+
+    private static (string TypeEn, string TypeHi, string GuideEn, string GuideHi) ResolvePanchakType(DayOfWeek startWeekday) =>
+        startWeekday switch
+        {
+            DayOfWeek.Sunday => (
+                "Roga Panchak",
+                "रोग पंचक",
+                "Begins on Sunday — avoid physical strain, roof building, fuel/wood storage & southward travel.",
+                "रविवार से प्रारंभ रोग पंचक — स्वास्थ्य का ध्यान रखें; दक्षिण दिशा की यात्रा, छत डलवाना व चारपाई बनवाना टालें।"),
+            DayOfWeek.Monday => (
+                "Raj Panchak",
+                "राज पंचक",
+                "Begins on Monday — favorable for government & property matters, yet avoid southward travel, roof construction & wood/fuel storage.",
+                "सोमवार से प्रारंभ राज पंचक — सरकारी व संपत्ति कार्यों में शुभ, किंतु दक्षिण दिशा की यात्रा, छत डलवाना व लकड़ी संग्रह टालें।"),
+            DayOfWeek.Tuesday => (
+                "Agni Panchak",
+                "अग्नि पंचक",
+                "Begins on Tuesday — avoid construction, fire/machinery risks & southward travel; legal matters may proceed.",
+                "मंगलवार से प्रारंभ अग्नि पंचक — निर्माण, अग्नि व औज़ार संबंधी कार्यों में विशेष सावधानी रखें व दक्षिण दिशा की यात्रा टालें।"),
+            DayOfWeek.Friday => (
+                "Chora Panchak",
+                "चोर पंचक",
+                "Begins on Friday — avoid travel, big financial deals & business risks to prevent loss.",
+                "शुक्रवार से प्रारंभ चोर पंचक — यात्रा, बड़े लेन-देन व व्यापारिक सौदों में विशेष सावधानी रखें।"),
+            DayOfWeek.Saturday => (
+                "Mrityu Panchak",
+                "मृत्यु पंचक",
+                "Begins on Saturday — considered most sensitive; avoid risky tasks, construction & southward travel.",
+                "शनिवार से प्रारंभ मृत्यु पंचक — जोखिम भरे कार्य, निर्माण व दक्षिण दिशा की यात्रा से बचें।"),
+            _ => (
+                "Panchak (Samanya)",
+                "सामान्य पंचक",
+                "Standard Panchak period — avoid southward travel, roof construction, bed making & wood/fuel storage.",
+                "सामान्य पंचक — दक्षिण दिशा की यात्रा, छत डलवाना, चारपाई बनवाना व लकड़ी/ईंधन संग्रह टालें।")
+        };
+
+    private static double FindMoonLongitudeCrossingJd(double jdAnchor, double targetDeg, bool searchForward)
+    {
+        double EvalDiff(double jd) => Wrap180(VedicPanchangCalculator.ComputeAstronomicalSnapshot(jd).MoonNirayana - targetDeg);
+        double step = (searchForward ? 1.0 : -1.0) * (2.0 / 24.0); // 2-hour step
+        double prevJd = jdAnchor;
+        double prevDiff = EvalDiff(prevJd);
+
+        // Search up to 30 days (full sidereal lunar cycle is ~27.32 days)
+        for (int i = 1; i <= 360; i++)
+        {
+            double currJd = jdAnchor + i * step;
+            double currDiff = EvalDiff(currJd);
+
+            bool crossed = searchForward
+                ? (prevDiff <= 0.0 && currDiff >= 0.0 && (currDiff - prevDiff) < 90.0)
+                : (currDiff <= 0.0 && prevDiff >= 0.0 && (prevDiff - currDiff) < 90.0);
+
+            if (crossed)
+            {
+                double lo = searchForward ? prevJd : currJd;
+                double hi = searchForward ? currJd : prevJd;
+                for (int b = 0; b < 32; b++)
+                {
+                    double mid = (lo + hi) * 0.5;
+                    if (EvalDiff(mid) < 0.0) lo = mid;
+                    else hi = mid;
+                }
+                return (lo + hi) * 0.5;
+            }
+
+            prevJd = currJd;
+            prevDiff = currDiff;
+        }
+
+        return jdAnchor;
+    }
+
+    private static DateTime FromJulianDayLocal(double jd, double tzOffsetHours)
+    {
+        // JD 2451545.0 == 2000-01-01 12:00:00 UTC
+        var utc = new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc).AddDays(jd - 2451545.0);
+        return utc.AddHours(tzOffsetHours);
+    }
+
+    private static string HindiMonthName(int month) => month switch
+    {
+        1 => "जनवरी", 2 => "फ़रवरी", 3 => "मार्च", 4 => "अप्रैल",
+        5 => "मई", 6 => "जून", 7 => "जुलाई", 8 => "अगस्त",
+        9 => "सितंबर", 10 => "अक्टूबर", 11 => "नवंबर", _ => "दिसंबर"
+    };
+
+    private static string FormatHindiClock(double totalMinutes)
+    {
+        bool nextDay = totalMinutes >= 1440.0;
+        int rounded = ((int)Math.Round(totalMinutes) % 1440 + 1440) % 1440;
+        int h24 = rounded / 60;
+        int m = rounded % 60;
+        int h12 = h24 % 12;
+        if (h12 == 0) h12 = 12;
+        string period = h24 < 4
+            ? (nextDay ? "अगले दिन तड़के" : "तड़के")
+            : h24 < 12
+                ? (nextDay ? "अगले दिन सुबह" : "सुबह")
+                : h24 < 16
+                    ? "दोपहर"
+                    : h24 < 20
+                        ? "शाम"
+                        : "रात";
+        return $"{period} {h12:D2}:{m:D2} बजे";
     }
 
     private static double ToJulianDay(DateTime date)
