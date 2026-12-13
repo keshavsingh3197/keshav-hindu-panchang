@@ -73,7 +73,7 @@ import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './pan
             <div class="legend-items">
               <span class="leg"><i class="dot limb"></i> Pancha-Anga Limb Spans</span>
               <span class="leg"><i class="dot shubh"></i> Shubh Muhurat (Abhijit / Vijaya / Nishita)</span>
-              <span class="leg"><i class="dot ashubh"></i> Avoid / Dosha (Rahu / Yamaganda / Gulika / Varjyam)</span>
+              <span class="leg"><i class="dot ashubh"></i> Avoid / Dosha (Rahu / Yamaganda / Gulika / Varjyam / Panchak)</span>
             </div>
             @if (hovered(); as sel) {
               <div class="inspector-pill">

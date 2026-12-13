@@ -330,6 +330,40 @@ public class VedicPanchangCalculator
             moonriseMins,
             moonsetMins);
 
+        var todayFestivals = ComputeDynamicFestivalsForWindow(dateOnly, 1)
+            .Where(f => f.Date.Date == dateOnly)
+            .Select(f => new PanchangSpecialDay
+            {
+                Id = f.Id,
+                NameHindi = f.NameHindi,
+                NameEnglish = f.NameEnglish,
+                Tithi = f.Tithi,
+                Category = f.Category,
+                IsMajor = f.IsMajorFestival,
+                Description = f.Description,
+                RitualsAndPujaVidhi = f.RitualsAndPujaVidhi,
+                FastingRules = f.FastingRules
+            })
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(ov?.SpecialVratOrEvent)
+            && !todayFestivals.Any(f => f.NameEnglish.Contains(ov.SpecialVratOrEvent, StringComparison.OrdinalIgnoreCase)
+                || f.NameHindi.Contains(ov.SpecialVratOrEvent, StringComparison.OrdinalIgnoreCase)))
+        {
+            todayFestivals.Insert(0, new PanchangSpecialDay
+            {
+                Id = $"override-{dateKey}",
+                NameHindi = ov.SpecialVratOrEvent,
+                NameEnglish = ov.SpecialVratOrEvent,
+                Tithi = panchang.Tithi,
+                Category = "Special",
+                IsMajor = true,
+                Description = $"Special observance for {panchang.FormattedDate}."
+            });
+        }
+
+        panchang.SpecialDays = todayFestivals;
+
         return panchang;
     }
 

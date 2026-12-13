@@ -119,6 +119,7 @@ export interface PanchangExtendedInfo {
   varjyam: string;
   durMuhurtam: string;
   panchakStatus: string;
+  panchak?: PanchakDetails;
   baana: string;
   anandadiYoga: string;
   tamilYoga: string;
@@ -184,6 +185,43 @@ export interface PanchangData {
   udayaLagnas?: PanchangLagnaPeriod[];
   panchakaRahitaPeriods?: PanchangLagnaPeriod[];
   timeline?: PanchangTimelineData;
+  specialDays?: PanchangSpecialDay[];
+}
+
+export interface PanchakDetails {
+  isActive: boolean;
+  startsToday: boolean;
+  endsToday: boolean;
+  isFullDay: boolean;
+  statusBadge: string;
+  statusBadgeHindi: string;
+  typeName: string;
+  typeNameHindi: string;
+  startDateKey: string;
+  startDateDisplay: string;
+  startTimeDisplay: string;
+  endDateKey: string;
+  endDateDisplay: string;
+  endTimeDisplay: string;
+  todayWindowStartMinutes?: number | null;
+  todayWindowEndMinutes?: number | null;
+  currentNakshatra: string;
+  summaryEnglish: string;
+  summaryHindi: string;
+  guidanceEnglish: string;
+  guidanceHindi: string;
+}
+
+export interface PanchangSpecialDay {
+  id: string;
+  nameHindi: string;
+  nameEnglish: string;
+  tithi: string;
+  category: string;
+  isMajor: boolean;
+  description: string;
+  ritualsAndPujaVidhi: string;
+  fastingRules: string;
 }
 
 export interface HistoricalIncident {

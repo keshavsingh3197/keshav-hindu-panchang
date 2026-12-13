@@ -57,6 +57,7 @@ public class PanchangData
     public List<PanchangLagnaPeriod> UdayaLagnas { get; set; } = new();
     public List<PanchangLagnaPeriod> PanchakaRahitaPeriods { get; set; } = new();
     public PanchangTimelineData Timeline { get; set; } = new();
+    public List<PanchangSpecialDay> SpecialDays { get; set; } = new();
 }
 
 public class PanchangLocationMeta
@@ -123,6 +124,7 @@ public class PanchangExtendedInfo
     public string Varjyam { get; set; } = string.Empty;
     public string DurMuhurtam { get; set; } = string.Empty;
     public string PanchakStatus { get; set; } = string.Empty;
+    public PanchakDetails Panchak { get; set; } = new();
     public string Baana { get; set; } = string.Empty;
 
     // Anandadi Yoga, Nivas & Shool, Tarabalam / Chandrabalam
@@ -216,4 +218,42 @@ public class ChoghadiyaPeriod
     public string Name { get; set; } = string.Empty; // Shubh, Labh, Amrit, Char, Rog, Kaal, Udveg
     public string Type { get; set; } = "Shubh"; // Shubh or Ashubh
     public string TimeRange { get; set; } = string.Empty;
+}
+
+public class PanchakDetails
+{
+    public bool IsActive { get; set; }
+    public bool StartsToday { get; set; }
+    public bool EndsToday { get; set; }
+    public bool IsFullDay { get; set; }
+    public string StatusBadge { get; set; } = "Panchak Free";
+    public string StatusBadgeHindi { get; set; } = "पंचक मुक्त";
+    public string TypeName { get; set; } = "None";
+    public string TypeNameHindi { get; set; } = "पंचक नहीं";
+    public string StartDateKey { get; set; } = string.Empty;
+    public string StartDateDisplay { get; set; } = string.Empty;
+    public string StartTimeDisplay { get; set; } = string.Empty;
+    public string EndDateKey { get; set; } = string.Empty;
+    public string EndDateDisplay { get; set; } = string.Empty;
+    public string EndTimeDisplay { get; set; } = string.Empty;
+    public double? TodayWindowStartMinutes { get; set; }
+    public double? TodayWindowEndMinutes { get; set; }
+    public string CurrentNakshatra { get; set; } = string.Empty;
+    public string SummaryEnglish { get; set; } = "No Panchak today.";
+    public string SummaryHindi { get; set; } = "आज पंचक नहीं है।";
+    public string GuidanceEnglish { get; set; } = string.Empty;
+    public string GuidanceHindi { get; set; } = string.Empty;
+}
+
+public class PanchangSpecialDay
+{
+    public string Id { get; set; } = string.Empty;
+    public string NameHindi { get; set; } = string.Empty;
+    public string NameEnglish { get; set; } = string.Empty;
+    public string Tithi { get; set; } = string.Empty;
+    public string Category { get; set; } = "Major";
+    public bool IsMajor { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string RitualsAndPujaVidhi { get; set; } = string.Empty;
+    public string FastingRules { get; set; } = string.Empty;
 }
