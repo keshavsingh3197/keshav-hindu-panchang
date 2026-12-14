@@ -95,3 +95,67 @@ function parseSingleTime(raw: string, refMins: number): number | null {
   }
   return val;
 }
+
+/**
+ * Current wall-clock time at the Panchang location, expressed in the Panchang-day frame
+ * (minutes from the selected date's midnight; values past 1440 belong to the night after).
+ * Returns null when "now" is outside the selected sunrise-to-sunrise day.
+ */
+export function locationNowMinutes(
+  dateKey: string,
+  utcOffsetHours: number,
+  dayStartMinutes: number,
+  dayEndMinutes: number,
+  nowMs: number = Date.now()
+): number | null {
+  if (!dateKey || !Number.isFinite(utcOffsetHours)) return null;
+  const local = new Date(nowMs + utcOffsetHours * 3_600_000);
+  const localKey = local.toISOString().slice(0, 10);
+  const mins = local.getUTCHours() * 60 + local.getUTCMinutes() + local.getUTCSeconds() / 60;
+  if (localKey === dateKey) {
+    return mins >= dayStartMinutes && mins <= dayEndMinutes ? mins : null;
+  }
+  const next = new Date(`${dateKey}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  if (localKey === next.toISOString().slice(0, 10) && mins + 1440 <= dayEndMinutes) {
+    return mins + 1440;
+  }
+  return null;
+}
+
+/** Parses a "08:23 AM - 09:41 AM" style range into the sunrise-to-sunrise frame. */
+export function rangeInDayFrame(raw: string | null | undefined, sunriseMinutes: number): [number, number] | null {
+  const r = parseRangeOrEndTime(raw, sunriseMinutes);
+  if (!r) return null;
+  // Windows that end before sunrise (e.g. Brahma Muhurta) belong to the end of the Panchang day;
+  // a window that straddles sunrise stays on this morning.
+  return r[1] <= sunriseMinutes + 1 ? [r[0] + 1440, r[1] + 1440] : r;
+}
+
+const TITHI_NAMES = [
+  'pratipada', 'dwitiya', 'tritiya', 'chaturthi', 'panchami', 'shashthi', 'saptami',
+  'ashtami', 'navami', 'dashami', 'ekadashi', 'dwadashi', 'trayodashi', 'chaturdashi'
+];
+const TITHI_ALIASES: Record<string, number> = {
+  prathama: 0, pratipad: 0, padyami: 0, dvitiya: 1, dwithiya: 1, triteeya: 2, chaturti: 3,
+  shashti: 5, sashti: 5, shasthi: 5, dasami: 9, ekadasi: 10, dvadashi: 11, dwadasi: 11, trayodasi: 12, chaturdasi: 13
+};
+
+/**
+ * Approximate Moon–Sun elongation (0–360°) for a Tithi name such as "Shukla Panchami",
+ * advanced by the fraction of that Tithi already elapsed. Null when the name is unknown.
+ */
+export function tithiElongationDeg(tithi: string, paksha: string, percentElapsed = 50): number | null {
+  const t = (tithi || '').toLowerCase();
+  const frac = Math.min(1, Math.max(0, (percentElapsed || 0) / 100));
+  if (t.includes('purnima') || t.includes('poornima')) return (14 + frac) * 12;
+  if (t.includes('amavasya') || t.includes('amavasai')) return (29 + frac) * 12 % 360;
+  let idx = TITHI_NAMES.findIndex(n => t.includes(n));
+  if (idx < 0) {
+    const alias = Object.keys(TITHI_ALIASES).find(a => t.includes(a));
+    idx = alias ? TITHI_ALIASES[alias] : -1;
+  }
+  if (idx < 0) return null;
+  const krishna = t.includes('krishna') || (!t.includes('shukla') && (paksha || '').toLowerCase().includes('krishna'));
+  return ((krishna ? 15 : 0) + idx + frac) * 12;
+}

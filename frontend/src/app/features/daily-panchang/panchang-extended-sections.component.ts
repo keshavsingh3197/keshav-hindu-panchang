@@ -1,7 +1,11 @@
 import { Component, OnInit, computed, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PanchangData } from '../../core/models/panchang.models';
-import { ClockFormatMode, convertDisplayString, formatMinutesAsClock, formatMinutesRange } from './panchang-clock.util';
+import { ClockFormatMode, convertDisplayString, formatMinutesAsClock, formatMinutesRange, rangeInDayFrame } from './panchang-clock.util';
+
+const PLANET_GLYPH: Record<string, string> = {
+  sun: '☉', moon: '☽', mars: '♂', mercury: '☿', jupiter: '♃', venus: '♀', saturn: '♄'
+};
 
 type AccordionKey =
   | 'choghadiya'
@@ -47,7 +51,8 @@ const STORAGE_KEY = 'panchang.accordions.v1';
             </div>
             <div class="period-grid">
               @for (chog of (chogTab() === 'day' ? p.dayChoghadiya : p.nightChoghadiya); track chog.timeRange) {
-                <div class="period-pill" [class.is-shubh]="chog.type === 'Shubh'" [class.is-ashubh]="chog.type !== 'Shubh'">
+                <div class="period-pill" [class.is-shubh]="chog.type === 'Shubh'" [class.is-ashubh]="chog.type !== 'Shubh'" [class.is-now]="isNowRange(chog.timeRange)">
+                  @if (isNowRange(chog.timeRange)) { <em class="now-tag">अभी · Now</em> }
                   <strong>{{ chog.name }}</strong>
                   <span>{{ convertStr(chog.timeRange) }}</span>
                   <small>{{ chog.type }}</small>
@@ -73,8 +78,9 @@ const STORAGE_KEY = 'panchang.accordions.v1';
               </div>
               <div class="period-grid">
                 @for (h of (horaTab() === 'day' ? (p.dayHora ?? []) : (p.nightHora ?? [])); track h.startMinutes) {
-                  <div class="period-pill" [class.is-shubh]="h.quality === 'Shubh'" [class.is-ashubh]="h.quality === 'Ashubh'">
-                    <strong>{{ h.planet }} ({{ h.planetSanskrit }})</strong>
+                  <div class="period-pill" [class.is-shubh]="h.quality === 'Shubh'" [class.is-ashubh]="h.quality === 'Ashubh'" [class.is-now]="isNowMinutes(h.startMinutes, h.endMinutes)">
+                    @if (isNowMinutes(h.startMinutes, h.endMinutes)) { <em class="now-tag">अभी · Now</em> }
+                    <strong><span class="glyph" aria-hidden="true">{{ planetGlyph(h.planet) }}</span> {{ h.planet }} ({{ h.planetSanskrit }})</strong>
                     <span>{{ fmtRange(h.startMinutes, h.endMinutes) }}</span>
                     <small>{{ h.bestFor }}</small>
                   </div>
@@ -290,7 +296,7 @@ const STORAGE_KEY = 'panchang.accordions.v1';
 
     .acc-card { background: #ffffff; border: 1px solid #fed7aa; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(124, 45, 18, 0.03); }
     .acc-head {
-      width: 100%; background: #fffaf5; border: none; border-bottom: 1px solid transparent; padding: 0.9rem 1.15rem;
+      width: 100%; background: #fffaf5; line-height: 1.4; border: none; border-bottom: 1px solid transparent; padding: 0.9rem 1.15rem;
       display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; text-align: left;
       font-size: 0.95rem; color: #431407; cursor: pointer;
     }
@@ -302,16 +308,20 @@ const STORAGE_KEY = 'panchang.accordions.v1';
     .tab-btn { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; border-radius: 8px; padding: 0.4rem 0.85rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
     .tab-btn.active { background: #ea580c; color: #ffffff; border-color: #ea580c; }
 
-    .period-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 0.6rem; }
+    .period-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 42%), 1fr)); gap: 0.6rem; }
     .period-pill {
       padding: 0.65rem 0.75rem; border-radius: 9px; border: 1px solid #fed7aa; background: #fffaf5;
       display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem;
     }
     .period-pill strong { color: #1e293b; }
-    .period-pill span { color: #475569; font-weight: 600; font-size: 0.78rem; }
-    .period-pill small { color: #78350f; font-size: 0.72rem; }
+    .period-pill span { color: #334155; font-weight: 600; font-size: 0.82rem; }
+    .period-pill small { color: #78350f; font-size: 0.76rem; }
     .period-pill.is-shubh { background: #f0fdf4; border-color: #bbf7d0; }
     .period-pill.is-ashubh { background: #fef2f2; border-color: #fecaca; }
+    .period-pill { position: relative; }
+    .period-pill.is-now { border: 2px solid #ea580c; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.2); }
+    .now-tag { position: absolute; top: -9px; right: 8px; font-family: inherit; font-style: normal; font-weight: 800; font-size: 0.68rem; background: #ea580c; color: #fff; padding: 0.05rem 0.45rem; border-radius: 999px; }
+    .period-pill .glyph { color: #c2410c; font-weight: 800; font-size: inherit; }
 
     .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     @media (max-width: 820px) { .two-col-grid { grid-template-columns: 1fr; } }
@@ -339,6 +349,8 @@ const STORAGE_KEY = 'panchang.accordions.v1';
 export class PanchangExtendedSectionsComponent implements OnInit {
   readonly panchang = input.required<PanchangData>();
   readonly clockMode = input<ClockFormatMode>('12h');
+  /** Current time at the location in the Panchang-day frame, or null when not viewing today. */
+  readonly nowMinutes = input<number | null>(null);
 
   readonly chogTab = signal<'day' | 'night'>('day');
   readonly horaTab = signal<'day' | 'night'>('day');
@@ -393,6 +405,20 @@ export class PanchangExtendedSectionsComponent implements OnInit {
     };
     this.openState.set(next);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+  }
+
+  isNowRange(raw: string): boolean {
+    const r = rangeInDayFrame(raw, this.sunriseMins());
+    return !!r && this.isNowMinutes(r[0], r[1]);
+  }
+
+  isNowMinutes(start: number, end: number): boolean {
+    const n = this.nowMinutes();
+    return n !== null && n >= start && n < end;
+  }
+
+  planetGlyph(planet: string): string {
+    return PLANET_GLYPH[(planet || '').split(' ')[0].toLowerCase()] ?? '✦';
   }
 
   convertStr(raw: string): string {

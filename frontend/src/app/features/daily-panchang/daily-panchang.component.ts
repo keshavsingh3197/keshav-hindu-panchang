@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -9,10 +9,16 @@ import { LocaleService } from '../../core/services/locale.service';
 import { PanchangCity, PanchangData, toLocalDateKey } from '../../core/models/panchang.models';
 import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
-import { ClockFormatMode, convertDisplayString } from './panchang-clock.util';
+import { ClockFormatMode, convertDisplayString, locationNowMinutes } from './panchang-clock.util';
 import { PanchangTimelineChartComponent } from './panchang-timeline-chart.component';
 import { PanchangExtendedSectionsComponent } from './panchang-extended-sections.component';
 import { InfoPopupContent, PanchangInfoModalComponent } from './panchang-info-modal.component';
+import { PanchangHeroComponent } from './panchang-hero.component';
+import { PanchangLimbsComponent } from './panchang-limbs.component';
+import { PanchangDayTimingsComponent } from './panchang-day-timings.component';
+import { PanchangSpecialDayComponent } from './panchang-special-day.component';
+import { PanchangPanchakCardComponent } from './panchang-panchak-card.component';
+import { MandalaArtComponent } from './panchang-graphics.component';
 
 const POPULAR_CITIES = [
   'New Delhi, India',
@@ -35,7 +41,13 @@ const POPULAR_CITIES = [
     LoadingStateComponent,
     PanchangTimelineChartComponent,
     PanchangExtendedSectionsComponent,
-    PanchangInfoModalComponent
+    PanchangInfoModalComponent,
+    PanchangHeroComponent,
+    PanchangLimbsComponent,
+    PanchangDayTimingsComponent,
+    PanchangSpecialDayComponent,
+    PanchangPanchakCardComponent,
+    MandalaArtComponent
   ],
   template: `
     <div class="panchang-page">
@@ -50,15 +62,17 @@ const POPULAR_CITIES = [
       <section class="control-strip" aria-label="Date and location">
         <div class="control-row">
           <div class="date-selector" role="group" aria-label="Date">
-            <button type="button" (click)="changeDay(-1)" class="btn-nav">‹ Prev</button>
-            <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event); loadPanchang()" class="date-picker" aria-label="Select date" />
-            <button type="button" (click)="today()" class="btn-today">Today</button>
-            <button type="button" (click)="changeDay(1)" class="btn-nav">Next ›</button>
-            <button type="button" (click)="showMonthJump.set(!showMonthJump())" class="btn-nav" [attr.aria-expanded]="showMonthJump()">📅 {{ showMonthJump() ? 'Hide' : 'Month/Year' }}</button>
+            <div class="date-step">
+              <button type="button" (click)="changeDay(-1)" class="btn-nav btn-step" aria-label="Previous day">‹</button>
+              <input type="date" aria-label="Select date" [ngModel]="selectedDate()" (ngModelChange)="onDatePicked($event)" class="date-picker" />
+              <button type="button" (click)="changeDay(1)" class="btn-nav btn-step" aria-label="Next day">›</button>
+            </div>
+            <button type="button" (click)="today()" class="btn-today" [class.is-today]="isToday()">आज · Today</button>
+            <button type="button" (click)="showMonthJump.set(!showMonthJump())" class="btn-nav" [attr.aria-expanded]="showMonthJump()">📅 {{ showMonthJump() ? 'Close' : 'Month / Year' }}</button>
           </div>
 
           <div class="city-search-wrap">
-            <label for="global-city-input">📍 Location:</label>
+            <label for="global-city-input" class="loc-lbl">📍 <span>स्थान · Location</span></label>
             <div class="city-input-box" (keydown.escape)="dropdownOpen.set(false)">
               <input
                 id="global-city-input"
@@ -109,11 +123,13 @@ const POPULAR_CITIES = [
           </div>
 
           <div class="format-switches">
+            <span class="sw-lbl">समय</span>
             <div class="seg-group" role="group" aria-label="Clock format">
               @for (m of clockModes; track m.value) {
                 <button type="button" class="seg-btn" [class.active]="clockMode() === m.value" [attr.aria-pressed]="clockMode() === m.value" (click)="setClockMode(m.value)">{{ m.label }}</button>
               }
             </div>
+            <span class="sw-lbl">मास</span>
             <div class="seg-group" role="group" aria-label="Lunar month system">
               <button type="button" class="seg-btn" [class.active]="schoolMode() === 'purnimanta'" [attr.aria-pressed]="schoolMode() === 'purnimanta'" (click)="setSchoolMode('purnimanta')">Purnimanta</button>
               <button type="button" class="seg-btn" [class.active]="schoolMode() === 'amanta'" [attr.aria-pressed]="schoolMode() === 'amanta'" (click)="setSchoolMode('amanta')">Amanta</button>
@@ -163,161 +179,11 @@ const POPULAR_CITIES = [
       }
 
       @if (panchang(); as p) {
-        <!-- Hero Header Card -->
-        <section class="panchang-hero">
-          <div class="hero-top">
-            <div class="hero-title-box">
-              <div class="hero-badges">
-                <span class="vedic-date-pill">
-                  {{ schoolMode() === 'amanta' ? (p.extended?.amantaDayBanner || p.monthAmanta) : (p.extended?.purnimantaDayBanner || p.monthPurnimanta) }} • {{ p.paksha }}
-                </span>
-                @if (p.isAdhikaMaas) {
-                  <span class="vedic-date-pill adhika">अधिक मास (Adhika Maas)</span>
-                }
-                @if (p.specialDays?.length) {
-                  @for (sd of p.specialDays; track sd.id) {
-                    <span class="vedic-date-pill special-day">🪔 {{ sd.nameHindi }} · {{ sd.nameEnglish }}</span>
-                  }
-                }
-                @if (p.extended?.panchak?.isActive) {
-                  <span class="vedic-date-pill panchak-alert">
-                    ⚠️ {{ p.extended!.panchak!.typeNameHindi }} ({{ p.extended!.panchak!.typeName }}) · {{ p.extended!.panchak!.statusBadge }}
-                  </span>
-                }
-                @if (p.locationMeta; as lm) {
-                  <span class="vedic-date-pill meta-loc">
-                    {{ lm.latitude.toFixed(2) }}°, {{ lm.longitude.toFixed(2) }}° • {{ lm.timeZoneId }} ({{ formatOffset(lm.effectiveUtcOffsetHours) }}{{ lm.isDaylightSavingActive ? ' DST' : '' }})
-                  </span>
-                }
-              </div>
-              <h1>{{ p.formattedDate }}</h1>
-              <p class="samvat-text">
-                विक्रम संवत: <strong>{{ p.vikramSamvat }}</strong> |
-                शक संवत: <strong>{{ p.shakaSamvat }}</strong> |
-                पूर्णिमांत: <strong>{{ p.monthPurnimanta }}</strong> |
-                अमांत: <strong>{{ p.monthAmanta }}</strong>
-              </p>
-            </div>
-            <div class="quick-muhurat-badge">
-              <div class="q-label">अभिजीत मुहूर्त (Abhijit)</div>
-              <div class="q-val">{{ convertStr(p.abhijitMuhurat) }}</div>
-            </div>
-          </div>
+        <app-panchang-hero [panchang]="p" [clockMode]="clockMode()" [schoolMode]="schoolMode()" />
 
-          <div class="sutra-banner">
-            <div class="sutra-text">🕉️ {{ p.dailySanskritSutra }}</div>
-            <div class="sutra-meaning">अर्थ: {{ p.dailySutraMeaning }}</div>
-          </div>
-        </section>
+        <app-panchang-special-day [days]="p.specialDays ?? []" />
 
-        <!-- Today's Special Day / Vrat & Festival Spotlight -->
-        @if (p.specialDays?.length) {
-          <section class="special-day-card" aria-label="Today's Special Festival or Vrat">
-            <div class="sd-head">
-              <div class="sd-title-wrap">
-                <span class="sd-kicker">🪔 आज का विशेष पर्व / व्रत • TODAY’S SPECIAL OBSERVANCE</span>
-                @for (sd of p.specialDays; track sd.id) {
-                  <div class="sd-item">
-                    <div class="sd-name-row">
-                      <h2>{{ sd.nameHindi }} <span class="sd-en">({{ sd.nameEnglish }})</span></h2>
-                      @if (sd.tithi) {
-                        <span class="sd-tithi-pill">{{ sd.tithi }}</span>
-                      }
-                    </div>
-                    @if (sd.description) {
-                      <p class="sd-desc">{{ sd.description }}</p>
-                    }
-                    <div class="sd-meta-grid">
-                      @if (sd.ritualsAndPujaVidhi) {
-                        <div class="sd-meta-box">
-                          <strong>🙏 पूजा विधि (Puja Vidhi):</strong>
-                          <span>{{ sd.ritualsAndPujaVidhi }}</span>
-                        </div>
-                      }
-                      @if (sd.fastingRules) {
-                        <div class="sd-meta-box">
-                          <strong>🌿 व्रत नियम (Fasting):</strong>
-                          <span>{{ sd.fastingRules }}</span>
-                        </div>
-                      }
-                    </div>
-                  </div>
-                }
-              </div>
-              <a routerLink="/festivals" class="btn-sd-link">सभी व्रत व पर्व देखें →</a>
-            </div>
-          </section>
-        }
-
-        <!-- 5 Limbs (Pancha-Anga) Cards with (i) Popups & Next Transitions -->
-        <section class="section">
-          <div class="section-title">
-            <h2>{{ locale.t('panchang.limbs.heading') }}</h2>
-            <span class="sub-badge">{{ p.ayanamsaName || 'Lahiri Chitrapaksha' }} • {{ p.calculationNote }}</span>
-          </div>
-
-          <div class="grid grid-5">
-            <div class="limb-card">
-              <div class="limb-head-row">
-                <span class="limb-label">{{ locale.t('panchang.card.tithi') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('tithi', p)" title="View Tithi Swami & % elapsed" aria-label="View Tithi Swami & % elapsed">ⓘ</button>
-              </div>
-              <div class="limb-val">{{ p.tithi }}</div>
-              <div class="limb-sub">{{ convertStr(p.tithiEndTime) }}</div>
-              @if (p.extended) {
-                <div class="limb-next">Next: {{ p.extended.nextTithi }} • {{ p.extended.tithiPercentElapsedAtSunrise }}% over</div>
-              }
-            </div>
-
-            <div class="limb-card">
-              <div class="limb-head-row">
-                <span class="limb-label">{{ locale.t('panchang.card.nakshatra') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('nakshatra', p)" title="View Nakshatra Deity, Pada & % elapsed" aria-label="View Nakshatra Deity, Pada & % elapsed">ⓘ</button>
-              </div>
-              <div class="limb-val">{{ p.nakshatra }}</div>
-              <div class="limb-sub">{{ convertStr(p.nakshatraEndTime) }}</div>
-              @if (p.extended) {
-                <div class="limb-next">Next: {{ p.extended.nextNakshatra }} • {{ p.extended.nakshatraPercentElapsedAtSunrise }}% over</div>
-              }
-            </div>
-
-            <div class="limb-card">
-              <div class="limb-head-row">
-                <span class="limb-label">{{ locale.t('panchang.card.yoga') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('yoga', p)" title="View Yoga % elapsed at Sunrise" aria-label="View Yoga % elapsed at Sunrise">ⓘ</button>
-              </div>
-              <div class="limb-val">{{ p.yoga }}</div>
-              <div class="limb-sub">{{ convertStr(p.yogaEndTime) }}</div>
-              @if (p.extended) {
-                <div class="limb-next">Next: {{ p.extended.nextYoga }} • {{ p.extended.yogaPercentElapsedAtSunrise }}% over</div>
-              }
-            </div>
-
-            <div class="limb-card">
-              <div class="limb-head-row">
-                <span class="limb-label">{{ locale.t('panchang.card.karana') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('karana', p)" title="View All Day Karana transitions" aria-label="View All Day Karana transitions">ⓘ</button>
-              </div>
-              <div class="limb-val">{{ p.karana }}</div>
-              <div class="limb-sub">{{ convertStr(p.karanaEndTime) }}</div>
-              @if (p.extended) {
-                <div class="limb-next">Next: {{ p.extended.nextKarana }}</div>
-              }
-            </div>
-
-            <div class="limb-card">
-              <div class="limb-head-row">
-                <span class="limb-label">{{ locale.t('panchang.card.vaara') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('vaara', p)" title="View Weekday Shool & Anandadi Yoga" aria-label="View Weekday Shool & Anandadi Yoga">ⓘ</button>
-              </div>
-              <div class="limb-val">{{ p.vaara }}</div>
-              <div class="limb-sub">{{ p.paksha }}</div>
-              @if (p.extended) {
-                <div class="limb-next">{{ p.extended.anandadiYoga }}</div>
-              }
-            </div>
-          </div>
-        </section>
+        <app-panchang-limbs [panchang]="p" [clockMode]="clockMode()" (info)="openInfo($event, p)" />
 
         <!-- Interactive 24-Hour Sunrise-to-Sunrise Panchang Graph -->
         @if (p.timeline) {
@@ -327,119 +193,26 @@ const POPULAR_CITIES = [
             [visible]="showChart()"
             [moonriseMinutes]="p.extended?.moonriseMinutes"
             [moonsetMinutes]="p.extended?.moonsetMinutes"
+            [nowMinutes]="nowMinutes()"
             (toggleVisibility)="toggleChart()" />
         }
 
-        <!-- Sun, Moon & Auspicious/Inauspicious Summary -->
-        <div class="timing-grid">
-          <div class="card timing-card">
-            <div class="card-head-flex">
-              <h3>{{ locale.t('panchang.sunMoon.heading') }}</h3>
-              <button type="button" class="info-dot" (click)="openInfo('sunrise', p)" title="Civil, Nautical & Astronomical Dawn" aria-label="Civil, Nautical & Astronomical Dawn">ⓘ</button>
-            </div>
-            <div class="two-col-list">
-              <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.sunrise') }}</span><span class="t-time">{{ convertStr(p.sunrise) }}</span></div>
-              <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.sunset') }}</span><span class="t-time">{{ convertStr(p.sunset) }}</span></div>
-              <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.moonrise') }}</span><span class="t-time">{{ convertStr(p.moonrise) }}</span></div>
-              <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.moonset') }}</span><span class="t-time">{{ convertStr(p.moonset) }}</span></div>
-              <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.sunSign') }}</span><span class="t-time">{{ p.sunSign }}</span></div>
-              <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.moonSign') }}</span><span class="t-time">{{ p.moonSign }}</span></div>
-            </div>
-          </div>
+        <app-panchang-day-timings [panchang]="p" [clockMode]="clockMode()" [now]="nowMinutes()" (info)="openInfo($event, p)" />
 
-          <div class="card timing-card">
-            <div class="card-head-flex">
-              <h3>{{ locale.t('panchang.muhurat.heading') }}</h3>
-              <button type="button" class="info-dot" (click)="openInfo('muhurat', p)" title="Muhurat & Dosha calculation notes" aria-label="Muhurat & Dosha calculation notes">ⓘ</button>
-            </div>
-            <div class="two-col-list">
-              <div class="time-row auspicious"><span class="t-name">{{ locale.t('panchang.card.brahma') }}</span><span class="t-time">{{ convertStr(p.brahmaMuhurat) }}</span></div>
-              <div class="time-row auspicious"><span class="t-name">{{ locale.t('panchang.card.abhijit') }}</span><span class="t-time">{{ convertStr(p.abhijitMuhurat) }}</span></div>
-              <div class="time-row auspicious"><span class="t-name">{{ locale.t('panchang.card.amrit') }}</span><span class="t-time">{{ convertStr(p.amritKaal) }}</span></div>
-              <div class="time-row inauspicious"><span class="t-name">{{ locale.t('panchang.card.rahuKaal') }}</span><span class="t-time alert-tag">{{ convertStr(p.rahuKaal) }}</span></div>
-              <div class="time-row inauspicious"><span class="t-name">{{ locale.t('panchang.card.yamaganda') }}</span><span class="t-time">{{ convertStr(p.yamaganda) }}</span></div>
-              <div class="time-row inauspicious"><span class="t-name">{{ locale.t('panchang.card.gulika') }}</span><span class="t-time">{{ convertStr(p.gulikaKaal) }}</span></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Dedicated Visual Panchak Card (Active Alert or Panchak-Free + Next Window) -->
-        @if (p.extended?.panchak; as pk) {
-          <section class="panchak-card" [class.panchak-active]="pk.isActive" [class.panchak-free]="!pk.isActive" aria-label="Panchak Status & Timings">
-            <div class="pk-head">
-              <div class="pk-title-block">
-                <span class="pk-kicker">
-                  {{ pk.isActive ? '⚠️ पंचक विचार • PANCHAK ALERT' : '✅ पंचक विचार • PANCHAK STATUS' }}
-                </span>
-                <h3>
-                  @if (pk.isActive) {
-                    {{ pk.typeNameHindi }} ({{ pk.typeName }})
-                  } @else {
-                    पंचक मुक्त दिन (Panchak Free Today)
-                  }
-                </h3>
-              </div>
-              <div class="pk-badges">
-                <span class="pk-status-pill" [class.active]="pk.isActive">
-                  {{ pk.statusBadgeHindi }} · {{ pk.statusBadge }}
-                </span>
-              </div>
-            </div>
-
-            <p class="pk-summary-hi">{{ pk.summaryHindi }}</p>
-            <p class="pk-summary-en">{{ pk.summaryEnglish }}</p>
-
-            @if (pk.startDateDisplay && pk.endDateDisplay) {
-              <div class="pk-window-grid">
-                <div class="pk-time-box">
-                  <span class="pk-time-lbl">{{ pk.isActive ? 'प्रारंभ (Panchak Begins)' : 'आगामी पंचक प्रारंभ (Next Begins)' }}</span>
-                  <strong>{{ pk.startDateDisplay }}</strong>
-                  <span class="pk-clock">{{ convertStr(pk.startTimeDisplay) }}</span>
-                </div>
-                <div class="pk-time-box">
-                  <span class="pk-time-lbl">{{ pk.isActive ? 'समाप्ति (Panchak Ends)' : 'आगामी पंचक समाप्ति (Next Ends)' }}</span>
-                  <strong>{{ pk.endDateDisplay }}</strong>
-                  <span class="pk-clock">{{ convertStr(pk.endTimeDisplay) }}</span>
-                </div>
-                <div class="pk-time-box">
-                  <span class="pk-time-lbl">{{ pk.isActive ? 'प्रकार (Panchak Type)' : 'आगामी प्रकार (Next Type)' }}</span>
-                  <strong>{{ pk.typeNameHindi }}</strong>
-                  <span class="pk-clock">{{ pk.typeName }}</span>
-                </div>
-              </div>
-            }
-
-            @if (pk.isActive) {
-              <div class="pk-nak-strip" aria-label="Five Panchak Nakshatras">
-                @for (nak of panchakNakshatras; track nak.key) {
-                  <div class="pk-nak-node" [class.current]="pk.currentNakshatra.toLowerCase().includes(nak.key)">
-                    <span class="pk-nak-hi">{{ nak.hi }}</span>
-                    <small>{{ nak.en }}</small>
-                  </div>
-                }
-              </div>
-            }
-
-            @if (pk.guidanceHindi || pk.guidanceEnglish) {
-              <div class="pk-guidance">
-                <div><strong>मार्गदर्शन:</strong> {{ pk.guidanceHindi }}</div>
-                <div class="pk-guide-en">{{ pk.guidanceEnglish }}</div>
-              </div>
-            }
-          </section>
-        }
+        <app-panchang-panchak-card [panchak]="p.extended?.panchak" [clockMode]="clockMode()" [sunriseMinutes]="p.extended?.sunriseMinutes ?? 406" />
 
         <!-- Expandable "More" Tables, Hora, Choghadiya, Padas, Udaya Lagna & Calculation Credits -->
-        <app-panchang-extended-sections [panchang]="p" [clockMode]="clockMode()" />
+        <app-panchang-extended-sections [panchang]="p" [clockMode]="clockMode()" [nowMinutes]="nowMinutes()" />
 
         <!-- Quick Video Feature Preview -->
         <section class="video-cta-card">
+          <app-mandala-art class="cta-mandala" [size]="260" color="#fed7aa" />
           <div class="v-cta-content">
             <span class="v-tag">{{ locale.t('panchang.cta.tag') }}</span>
             <h3>{{ locale.t('panchang.cta.title') }}</h3>
             <p>{{ locale.t('panchang.cta.desc') }}</p>
             <div class="v-cta-actions">
-              <a routerLink="/videos" class="btn-video">{{ locale.t('panchang.cta.btn') }}</a>
+              <a routerLink="/videos" class="btn-video">▶ {{ locale.t('panchang.cta.btn') }}</a>
               @if (studioPortalUrl(); as studioUrl) {
                 <a [href]="studioUrl + '/automation?source=HinduPanchang&date=' + selectedDate()" target="_blank" rel="noopener" class="btn-video btn-video-studio">
                   ⚡ Auto-Post / AI Video in Studio →
@@ -448,7 +221,6 @@ const POPULAR_CITIES = [
             </div>
           </div>
         </section>
-
         <app-ad-slot placement="infeed" />
       }
 
@@ -457,12 +229,23 @@ const POPULAR_CITIES = [
   `,
   styles: [`
     .panchang-page { max-width: 1300px; margin: 0 auto; padding: 1.4rem 1rem 3rem; display: flex; flex-direction: column; gap: 1.3rem; }
-    .control-strip, .card, .limb-card { background: #fff; border: 1px solid #fed7aa; border-radius: 12px; }
-    .control-strip { padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
-    .control-row, .toolbar-subrow, .hero-top, .section-title, .limb-head-row, .card-head-flex, .alert-denied { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-    .date-selector, .city-search-wrap, .quick-cities, .format-switches, .coords-strip { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-    .date-picker, .city-input, .jump-input { padding: 0.4rem 0.6rem; border: 1px solid #fdba74; border-radius: 7px; font-weight: 600; font-size: 0.86rem; color: #1e293b; }
-    .city-input-box { position: relative; min-width: min(310px, 75vw); }
+    .control-strip { background: #fff; border: 1px solid #fed7aa; border-radius: 14px; padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.75rem; box-shadow: 0 2px 10px rgba(124, 45, 18, 0.05); }
+    .control-row, .toolbar-subrow, .alert-denied { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .date-selector, .city-search-wrap, .format-switches, .coords-strip { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .date-step { display: inline-flex; align-items: stretch; }
+    .date-step .date-picker { border-radius: 0; border-left: 0; border-right: 0; }
+    .btn-step { font-size: 1.1rem; line-height: 1; padding: 0.35rem 0.75rem; }
+    .date-step .btn-step:first-child { border-radius: 8px 0 0 8px; }
+    .date-step .btn-step:last-child { border-radius: 0 8px 8px 0; }
+    .quick-cities { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding: 2px; min-width: 0; flex: 1 1 320px; }
+    .quick-cities::-webkit-scrollbar { display: none; }
+    .quick-cities .pill-toggle { flex-shrink: 0; }
+    .city-search-wrap { flex: 1 1 440px; justify-content: flex-end; flex-wrap: nowrap; }
+    .loc-lbl { font-weight: 700; color: #7c2d12; font-size: 0.88rem; white-space: nowrap; }
+    .sw-lbl { font-size: 0.76rem; font-weight: 700; color: #9a3412; }
+    .date-picker, .city-input, .jump-input { padding: 0.45rem 0.65rem; border: 1px solid #fdba74; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 0.9rem; color: #1e293b; background: #fff; min-height: 36px; }
+    .date-picker:focus, .city-input:focus, .jump-input:focus { outline: 2px solid #fb923c; outline-offset: 1px; }
+    .city-input-box { position: relative; flex: 1 1 260px; min-width: 0; }
     .city-input { width: 100%; box-sizing: border-box; padding-right: 1.8rem; }
     .inline-spin { position: absolute; right: 8px; top: 10px; }
     .city-dropdown { position: absolute; left: 0; right: 0; top: 100%; z-index: 40; margin-top: 4px; background: #fff; border: 1px solid #fdba74; border-radius: 10px; max-height: 260px; overflow: auto; box-shadow: 0 10px 24px rgba(67, 20, 7, 0.14); }
@@ -472,127 +255,42 @@ const POPULAR_CITIES = [
     .co-main { font-weight: 700; font-size: 0.86rem; color: #431407; }
     .co-meta { font-size: 0.74rem; color: #78350f; }
 
-    .btn-nav, .btn-today { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; padding: 0.4rem 0.7rem; border-radius: 7px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-nav, .btn-today { background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; padding: 0.45rem 0.75rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; min-height: 36px; }
+    .btn-nav:hover { background: #ffedd5; }
     .btn-today, .pill-toggle.active, .seg-btn.active { background: #ea580c; color: #fff; border-color: #ea580c; }
-    .pill-toggle, .seg-btn { background: #fffaf5; color: #7c2d12; border: 1px solid #fed7aa; padding: 0.24rem 0.58rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .btn-today.is-today { background: #fff7ed; color: #c2410c; border-color: #fdba74; }
+    .pill-toggle, .seg-btn { background: #fffaf5; color: #7c2d12; border: 1px solid #fed7aa; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .seg-btn { border-color: transparent; }
     .seg-group { display: inline-flex; gap: 3px; background: #fff7ed; padding: 2px; border-radius: 999px; border: 1px solid #fed7aa; }
     .jump-strip, .months-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-top: 0.45rem; border-top: 1px dashed #fed7aa; }
     .jump-input { width: 84px; }
     .wide-num { width: 145px; }
 
-    .panchang-hero { background: linear-gradient(135deg, #7c2d12 0%, #431407 100%); color: #fff; border-radius: 16px; padding: 1.55rem; display: flex; flex-direction: column; gap: 1.1rem; }
-    .hero-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.35rem; }
-    .vedic-date-pill { background: rgba(254, 215, 170, 0.2); color: #fed7aa; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
-    .vedic-date-pill.adhika { background: #dc2626; color: #fff; }
-    .vedic-date-pill.special-day { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35); }
-    .vedic-date-pill.panchak-alert { background: #dc2626; color: #fff; border: 1px solid rgba(254, 202, 202, 0.55); }
-    .vedic-date-pill.meta-loc { background: rgba(255, 255, 255, 0.12); color: #fef08a; }
-    .hero-title-box h1 { margin: 0 0 0.25rem; font-size: 1.75rem; font-weight: 800; }
-    .samvat-text { margin: 0; color: #fed7aa; font-size: 0.88rem; }
-    .quick-muhurat-badge { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(254, 215, 170, 0.3); padding: 0.75rem 1.1rem; border-radius: 12px; text-align: center; }
-    .q-label { font-size: 0.74rem; color: #fdba74; font-weight: 700; text-transform: uppercase; }
-    .q-val { font-size: 1.12rem; font-weight: 800; color: #fff; margin-top: 0.2rem; }
-    .sutra-banner { background: rgba(0, 0, 0, 0.25); border-left: 4px solid #f97316; padding: 0.8rem 1rem; border-radius: 8px; }
-    .sutra-text { font-size: 1.04rem; font-weight: 700; color: #fef08a; margin-bottom: 0.2rem; }
-    .sutra-meaning { font-size: 0.85rem; color: #ffedd5; }
-
-    .section { display: flex; flex-direction: column; gap: 0.8rem; }
-    .section-title h2 { margin: 0; font-size: 1.2rem; color: #431407; font-weight: 800; }
-    .sub-badge { font-size: 0.74rem; background: #ffedd5; color: #c2410c; padding: 0.2rem 0.58rem; border-radius: 999px; font-weight: 600; }
-    .grid-5 { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
-    .limb-card { padding: 0.95rem 0.8rem; text-align: center; }
-    .limb-label { font-size: 0.8rem; font-weight: 700; color: #c2410c; }
-    .limb-val { font-size: 1.15rem; font-weight: 800; color: #431407; margin: 0.22rem 0; }
-    .limb-sub { font-size: 0.78rem; color: #78350f; font-weight: 600; }
-    .limb-next { font-size: 0.72rem; color: #9a3412; margin-top: 0.35rem; background: #fff7ed; padding: 2px 6px; border-radius: 6px; }
-    .info-dot { border: 1px solid #fdba74; background: #fff7ed; color: #9a3412; border-radius: 999px; width: 22px; height: 22px; font-size: 0.76rem; font-weight: 800; cursor: pointer; }
-    .info-dot:hover { background: #ea580c; color: #fff; }
-    .info-dot { flex-shrink: 0; display: inline-grid; place-items: center; padding: 0; }
-
-    .timing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    @media (max-width: 800px) { .timing-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 600px) {
-      .panchang-page { padding: 1rem 0.75rem 2.5rem; gap: 1rem; }
-      .control-strip { padding: 0.75rem; }
-      .date-selector { width: 100%; }
-      .date-selector .date-picker { flex: 1 1 140px; }
-      .city-search-wrap, .city-input-box { width: 100%; min-width: 0; }
-      .quick-cities { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; }
-      .quick-cities .pill-toggle { flex-shrink: 0; }
-      .btn-nav, .btn-today, .pill-toggle, .seg-btn { min-height: 36px; }
-      .panchang-hero { padding: 1.1rem; border-radius: 14px; }
-      .hero-title-box h1 { font-size: 1.4rem; }
-      .quick-muhurat-badge { width: 100%; }
-      .coords-strip > * { flex: 1 1 100%; width: 100%; }
-    }
-    .card { padding: 1.05rem; }
-    .card h3 { margin: 0; font-size: 1.06rem; color: #7c2d12; }
-    .two-col-list { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.7rem; }
-    .time-row { display: flex; justify-content: space-between; align-items: center; padding: 0.38rem 0.55rem; border-radius: 6px; background: #fffaf5; font-size: 0.85rem; }
-    .time-row.auspicious { background: #f0fdf4; }
-    .time-row.inauspicious { background: #fef2f2; }
-    .t-name { font-weight: 600; color: #334155; }
-    .t-time { font-weight: 700; color: #0f172a; }
-    .alert-tag { color: #dc2626; }
-
-    /* Today's Special Day / Festival Spotlight Card */
-    .special-day-card { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1.5px solid #f59e0b; border-radius: 14px; padding: 1.15rem 1.3rem; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.1); }
-    .sd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
-    .sd-title-wrap { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 0.55rem; }
-    .sd-kicker { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; color: #b45309; text-transform: uppercase; }
-    .sd-item { display: flex; flex-direction: column; gap: 0.45rem; }
-    .sd-name-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-    .sd-name-row h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: #78350f; }
-    .sd-en { font-size: 0.98rem; font-weight: 700; color: #92400e; }
-    .sd-tithi-pill { background: #fde68a; color: #78350f; padding: 0.18rem 0.6rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; border: 1px solid #f59e0b; }
-    .sd-desc { margin: 0; font-size: 0.88rem; color: #451a03; line-height: 1.45; }
-    .sd-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 0.55rem; margin-top: 0.15rem; }
-    .sd-meta-box { background: rgba(255, 255, 255, 0.72); border: 1px solid #fcd34d; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.81rem; color: #451a03; display: flex; flex-direction: column; gap: 2px; }
-    .sd-meta-box strong { color: #92400e; font-size: 0.77rem; }
-    .btn-sd-link { background: #b45309; color: #fff; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-    .btn-sd-link:hover { background: #92400e; }
-
-    /* Visual Panchak Status & Timings Card */
-    .panchak-card { border-radius: 14px; padding: 1.15rem 1.3rem; display: flex; flex-direction: column; gap: 0.75rem; }
-    .panchak-card.panchak-active { background: linear-gradient(135deg, #fef2f2 0%, #fff7ed 100%); border: 1.5px solid #ef4444; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.08); }
-    .panchak-card.panchak-free { background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%); border: 1.5px solid #22c55e; }
-    .pk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
-    .pk-kicker { font-size: 0.73rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #991b1b; }
-    .panchak-free .pk-kicker { color: #166534; }
-    .pk-title-block h3 { margin: 0.15rem 0 0; font-size: 1.2rem; font-weight: 800; color: #7f1d1d; }
-    .panchak-free .pk-title-block h3 { color: #14532d; }
-    .pk-status-pill { display: inline-block; padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .pk-status-pill.active { background: #dc2626; color: #fff; border-color: #b91c1c; }
-    .pk-summary-hi { margin: 0; font-size: 0.94rem; font-weight: 700; color: #1e293b; }
-    .pk-summary-en { margin: -0.35rem 0 0; font-size: 0.84rem; color: #475569; }
-    .pk-window-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 0.65rem; }
-    .pk-time-box { background: rgba(255, 255, 255, 0.82); border: 1px solid #fecaca; border-radius: 10px; padding: 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 2px; }
-    .panchak-free .pk-time-box { border-color: #bbf7d0; }
-    .pk-time-lbl { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
-    .pk-time-box strong { font-size: 0.92rem; color: #0f172a; }
-    .pk-clock { font-size: 0.88rem; font-weight: 800; color: #b91c1c; }
-    .panchak-free .pk-clock { color: #15803d; }
-    .pk-nak-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
-    @media (max-width: 720px) { .pk-nak-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .pk-nak-node { background: rgba(255, 255, 255, 0.72); border: 1px solid #fecaca; border-radius: 8px; padding: 0.45rem 0.5rem; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-    .pk-nak-node.current { background: #dc2626; color: #fff; border-color: #991b1b; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25); }
-    .pk-nak-hi { font-size: 0.8rem; font-weight: 800; }
-    .pk-nak-node small { font-size: 0.7rem; opacity: 0.85; }
-    .pk-guidance { background: rgba(255, 255, 255, 0.78); border-left: 4px solid #ef4444; border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.82rem; color: #334155; display: flex; flex-direction: column; gap: 3px; }
-    .panchak-free .pk-guidance { border-left-color: #22c55e; }
-    .pk-guide-en { font-size: 0.78rem; color: #64748b; }
-    .video-cta-card { background: linear-gradient(135deg, #ea580c, #9a3412); color: #fff; padding: 1.35rem; border-radius: 14px; }
-    .v-tag { font-weight: 700; font-size: 0.75rem; color: #fef08a; text-transform: uppercase; }
+    .video-cta-card { position: relative; overflow: hidden; background: linear-gradient(135deg, #ea580c, #9a3412); color: #fff; padding: 1.4rem; border-radius: 16px; }
+    .cta-mandala { position: absolute; right: -60px; bottom: -90px; opacity: 0.18; }
+    .v-cta-content { position: relative; }
+    .v-tag { font-family: inherit; font-weight: 700; font-size: 0.75rem; color: #fef08a; text-transform: uppercase; }
     .v-cta-content h3 { margin: 0.3rem 0; font-size: 1.2rem; }
     .v-cta-content p { margin: 0; font-size: 0.88rem; color: #ffedd5; max-width: 650px; }
     .v-cta-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.75rem; }
-    .btn-video { background: #fff; color: #7c2d12; padding: 0.55rem 1.05rem; border-radius: 8px; font-weight: 700; font-size: 0.88rem; text-decoration: none; }
+    .btn-video { background: #fff; color: #7c2d12; padding: 0.55rem 1.05rem; border-radius: 8px; font-family: inherit; font-weight: 700; font-size: 0.88rem; text-decoration: none; }
     .btn-video-studio { background: #431407; color: #fef08a; border: 1px solid rgba(254, 240, 138, 0.45); }
     .alert-denied { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.65rem 0.9rem; border-radius: 10px; }
-    .btn-close-alert { background: transparent; border: 0; font-weight: 800; font-size: 1rem; cursor: pointer; color: inherit; }
-    .refreshing-pill { display: inline-flex; align-items: center; gap: 0.4rem; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 0.3rem 0.7rem; border-radius: 999px; font-weight: 600; font-size: 0.8rem; align-self: flex-start; }
+    .btn-close-alert { background: transparent; border: 0; font-family: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; color: inherit; }
+    .refreshing-pill { display: inline-flex; align-items: center; gap: 0.4rem; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 0.3rem 0.7rem; border-radius: 999px; font-family: inherit; font-weight: 600; font-size: 0.8rem; align-self: flex-start; }
     .mini-spin { width: 14px; height: 14px; border-radius: 999px; border: 2px solid rgba(234, 88, 12, 0.25); border-top-color: #ea580c; animation: p-spin 0.75s linear infinite; }
     @keyframes p-spin { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) {
+      .panchang-page { padding: 0.9rem 0.7rem 2.5rem; gap: 1rem; }
+      .control-strip { padding: 0.8rem; }
+      .date-selector { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+      .date-step { grid-column: 1 / -1; }
+      .date-step .date-picker { flex: 1; min-width: 0; }
+      .city-search-wrap { width: 100%; }
+      .loc-lbl span { display: none; }
+      .format-switches { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.6rem; }
+      .seg-group { justify-self: start; }
+    }
   `]
 })
 export class DailyPanchangComponent implements OnInit {
@@ -603,13 +301,6 @@ export class DailyPanchangComponent implements OnInit {
 
   readonly studioPortalUrl = this.ecosystem.studioPortalUrl;
   readonly popularCities = POPULAR_CITIES;
-  readonly panchakNakshatras = [
-    { key: 'dhanishta', hi: 'धनिष्ठा (उत्तरार्ध)', en: 'Dhanishta (½)' },
-    { key: 'shatabhisha', hi: 'शतभिषा', en: 'Shatabhisha' },
-    { key: 'purva bhadrapada', hi: 'पूर्व भाद्रपद', en: 'Purva Bhadrapada' },
-    { key: 'uttara bhadrapada', hi: 'उत्तर भाद्रपद', en: 'Uttara Bhadrapada' },
-    { key: 'revati', hi: 'रेवती', en: 'Revati' }
-  ];
   readonly monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   readonly clockModes: { value: ClockFormatMode; label: string }[] = [
     { value: '12h', label: '12h' },
@@ -641,6 +332,23 @@ export class DailyPanchangComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly adminDenied = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Ticks every 30 s so the "now" markers on the chart and muhurat cards stay live. */
+  private readonly clockTick = signal(Date.now());
+
+  readonly isToday = computed(() => this.selectedDate() === toLocalDateKey());
+
+  /** Current time at the selected location, in the Panchang-day frame (null if not within this day). */
+  readonly nowMinutes = computed(() => {
+    const p = this.panchang();
+    const tl = p?.timeline;
+    const ex = p?.extended;
+    if (!p || !p.locationMeta) return null;
+    const start = tl?.dayStartMinutes ?? ex?.sunriseMinutes;
+    const end = tl?.dayEndMinutes ?? ex?.nextSunriseMinutes;
+    if (start === undefined || end === undefined) return null;
+    return locationNowMinutes(p.date.slice(0, 10), p.locationMeta.effectiveUtcOffsetHours, start, end, this.clockTick());
+  });
 
   readonly selectedYear = computed(() => Number(this.selectedDate().split('-')[0]) || 2026);
   readonly selectedMonthIndex = computed(() => (Number(this.selectedDate().split('-')[1]) || 1) - 1);
@@ -649,6 +357,8 @@ export class DailyPanchangComponent implements OnInit {
 
   ngOnInit(): void {
     this.ecosystem.load();
+    const timer = setInterval(() => this.clockTick.set(Date.now()), 30_000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
     try {
       const savedChart = localStorage.getItem('panchang.chart.visible');
       if (savedChart === 'false') this.showChart.set(false);
@@ -746,6 +456,12 @@ export class DailyPanchangComponent implements OnInit {
       });
   }
 
+  onDatePicked(value: string): void {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return;
+    this.selectedDate.set(value);
+    this.loadPanchang();
+  }
+
   changeDay(days: number): void {
     const [y, m, d] = this.selectedDate().split('-').map(Number);
     this.selectedDate.set(toLocalDateKey(new Date(y, m - 1, d + days)));
@@ -788,12 +504,6 @@ export class DailyPanchangComponent implements OnInit {
 
   convertStr(raw: string): string {
     return convertDisplayString(raw, this.clockMode(), this.panchang()?.extended?.sunriseMinutes ?? 406);
-  }
-
-  formatOffset(hours: number): string {
-    const sign = hours >= 0 ? '+' : '-';
-    const absMins = Math.round(Math.abs(hours) * 60);
-    return `UTC${sign}${String(Math.floor(absMins / 60)).padStart(2, '0')}:${String(absMins % 60).padStart(2, '0')}`;
   }
 
   openInfo(kind: 'tithi' | 'nakshatra' | 'yoga' | 'karana' | 'vaara' | 'sunrise' | 'muhurat', p: PanchangData): void {
