@@ -1,89 +1,131 @@
-import { Component, computed, input, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { PanchangTimelineData, PanchangTimelineSegment } from '../../core/models/panchang.models';
 import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './panchang-clock.util';
+
+interface PlacedSegment {
+  seg: PanchangTimelineSegment;
+  left: number;
+  width: number;
+  lane: number;
+  text: string;
+  abbr: string;
+  size: 'xs' | 'sm' | 'md';
+}
+
+interface TrackRow {
+  title: string;
+  hint: string;
+  lanes: number;
+  items: PlacedSegment[];
+}
+
+interface Pin { key: string; left: number; level: number; text: string; cls: string; title: string; }
+
+interface Tick { left: number; text: string; major: boolean; }
+
+const SHORT_LABELS: Record<string, string> = {
+  'rahu kalam': 'Rahu', 'rahu kaal': 'Rahu', 'yamaganda': 'Yama', 'gulika': 'Gulika', 'gulika kaal': 'Gulika',
+  'varjyam': 'Varjya', 'dur muhurtam': 'Dur Muhurta', 'abhijit': 'Abhijit', 'vijaya': 'Vijaya', 'nishita': 'Nishita',
+  'amrit kaal': 'Amrit', 'brahma muhurta': 'Brahma'
+};
 
 @Component({
   selector: 'app-panchang-timeline-chart',
   standalone: true,
-  imports: [CommonModule],
   template: `
-    <section class="chart-card" aria-label="24-Hour Sunrise-to-Sunrise Panchang Timeline Graph">
+    <section class="chart-card" aria-label="24-hour sunrise-to-sunrise Panchang timeline">
       <div class="chart-head">
         <div>
-          <h3>📊 24-Hour Panchang Shuddhi &amp; Dosha Graph</h3>
+          <h3>📊 24 घंटे का पंचांग ग्राफ · Shuddhi &amp; Dosha Timeline</h3>
           <p class="chart-sub">
-            Visual timeline from today’s Sunrise ({{ fmtTime(timeline().dayStartMinutes) }}) through Sunset ({{ fmtTime(timeline().sunsetMinutes) }}) to next Sunrise ({{ fmtTime(timeline().dayEndMinutes) }})
+            सूर्योदय {{ fmtTime(timeline().dayStartMinutes) }} → सूर्यास्त {{ fmtTime(timeline().sunsetMinutes) }} → अगला सूर्योदय {{ fmtTime(timeline().dayEndMinutes) }}
           </p>
         </div>
-        <button type="button" class="btn-chart-toggle" [attr.aria-expanded]="visible()" [attr.aria-controls]="visible() ? 'panchang-timeline-shell' : null" (click)="toggleVisibility.emit()">
-          {{ visible() ? 'Hide Chart ▲' : 'Show Chart ▼' }}
+        <button type="button" class="btn-toggle" (click)="toggleVisibility.emit()" [attr.aria-expanded]="visible()" [attr.aria-controls]="visible() ? 'panchang-timeline-shell' : null">
+          {{ visible() ? 'Hide chart ▲' : 'Show chart ▼' }}
         </button>
       </div>
 
       @if (visible()) {
-        <div class="chart-shell" id="panchang-timeline-shell">
-          <!-- Solar & Lunar Sky Horizon Header -->
-          <div class="sky-header">
-            <div class="track-label">Day / Night</div>
-            <div class="sky-bar">
-              <div class="day-span" [style.width.%]="sunsetPercent()">
-                <span>☀️ Daytime ({{ fmtTime(timeline().dayStartMinutes) }} – {{ fmtTime(timeline().sunsetMinutes) }})</span>
-              </div>
-              <div class="night-span" [style.width.%]="100 - sunsetPercent()">
-                <span>🌙 Nighttime</span>
-              </div>
-              @if (moonrisePercent(); as mr) {
-                <span class="cel-pin moonrise" [style.left.%]="mr" [title]="'Moonrise: ' + fmtTime(moonriseMinutes()!)">🌒 Rise</span>
-              }
-              @if (moonsetPercent(); as ms) {
-                <span class="cel-pin moonset" [style.left.%]="ms" [title]="'Moonset: ' + fmtTime(moonsetMinutes()!)">🌘 Set</span>
-              }
-            </div>
-          </div>
-
-          <!-- 5 Timeline Tracks -->
-          @for (row of trackRows(); track row.title) {
-            <div class="timeline-row" role="group" [attr.aria-label]="row.title">
-              <div class="track-label" aria-hidden="true">{{ row.title }}</div>
-              <div class="track-lane">
-                <div class="sunset-line" [style.left.%]="sunsetPercent()"></div>
-                @for (seg of row.segments; track seg.label + seg.startPercent) {
-                  <button
-                    type="button"
-                    class="seg-block"
-                    [class.tone-shubh]="seg.tone === 'shubh'"
-                    [class.tone-ashubh]="seg.tone === 'ashubh'"
-                    [class.tone-neutral]="seg.tone === 'neutral'"
-                    [class.selected]="hovered()?.label === seg.label && hovered()?.startPercent === seg.startPercent"
-                    [style.left.%]="seg.startPercent"
-                    [style.width.%]="seg.widthPercent"
-                    [title]="seg.label + ': ' + fmtRange(seg.startMinutes, seg.endMinutes)"
-                    [attr.aria-label]="seg.category + ' · ' + seg.label + ': ' + fmtRange(seg.startMinutes, seg.endMinutes)"
-                    (mouseenter)="hovered.set(seg)"
-                    (focus)="hovered.set(seg)"
-                    (click)="hovered.set(seg)">
-                    <span class="seg-text">{{ seg.label }}</span>
-                  </button>
+        <div class="chart" id="panchang-timeline-shell">
+          <!-- Marker row: moonrise / moonset / now, kept out of the bars so nothing overlaps -->
+          @if (pins().length) {
+            <div class="row">
+              <div class="lbl"></div>
+              <div class="pins" [style.height.px]="pinRowHeight()">
+                @for (p of pins(); track p.key) {
+                  <span class="pin" [class]="'pin ' + p.cls" [style.left.%]="p.left" [style.top.px]="p.level * 22" [title]="p.title">{{ p.text }}</span>
                 }
               </div>
             </div>
           }
 
-          <!-- Interactive Legend & Inspector Strip -->
-          <div class="chart-foot">
-            <div class="legend-items">
-              <span class="leg"><i class="dot limb"></i> Pancha-Anga Limb Spans</span>
-              <span class="leg"><i class="dot shubh"></i> Shubh Muhurat (Abhijit / Vijaya / Nishita)</span>
-              <span class="leg"><i class="dot ashubh"></i> Avoid / Dosha (Rahu / Yamaganda / Gulika / Varjyam / Panchak)</span>
+          <div class="row">
+            <div class="lbl">दिन / रात्रि</div>
+            <div class="lane sky">
+              <div class="day" [style.width.%]="sunsetPercent()"><span>☀️ दिन · Day</span></div>
+              <div class="night"><span>🌙 रात्रि · Night</span></div>
+              @if (nowPercent() !== null) {
+                <i class="now-line" [style.left.%]="nowPercent()"></i>
+              }
             </div>
-            @if (hovered(); as sel) {
-              <div class="inspector-pill">
-                <strong>{{ sel.category }} · {{ sel.label }}</strong>
-                <span>{{ fmtRange(sel.startMinutes, sel.endMinutes) }}</span>
+          </div>
+
+          @for (row of rows(); track row.title) {
+            <div class="row" role="group" [attr.aria-label]="row.title">
+              <div class="lbl" [title]="row.hint" aria-hidden="true">{{ row.title }}</div>
+              <div class="lane" [style.height.px]="row.lanes * 30 + 6">
+                <i class="sunset-line" [style.left.%]="sunsetPercent()"></i>
+                @for (it of row.items; track it.seg.label + it.seg.startMinutes) {
+                  <button
+                    type="button"
+                    class="seg"
+                    [class]="'seg tone-' + (it.seg.tone || 'neutral') + ' ' + it.size"
+                    [class.selected]="hovered() === it.seg"
+                    [style.left.%]="it.left"
+                    [style.width.%]="it.width"
+                    [style.top.px]="3 + it.lane * 30"
+                    [attr.aria-label]="it.seg.category + ' · ' + it.seg.label + ': ' + fmtRange(it.seg.startMinutes, it.seg.endMinutes)"
+                    [title]="it.seg.label + ': ' + fmtRange(it.seg.startMinutes, it.seg.endMinutes)"
+                    (mouseenter)="hovered.set(it.seg)"
+                    (focus)="hovered.set(it.seg)"
+                    (click)="hovered.set(it.seg)">
+                    <span class="seg-text full">{{ it.text }}</span>
+                    <span class="seg-text abbr" aria-hidden="true">{{ it.abbr }}</span>
+                  </button>
+                }
+                @if (nowPercent() !== null) {
+                  <i class="now-line" [style.left.%]="nowPercent()"></i>
+                }
               </div>
+            </div>
+          }
+
+          <div class="row">
+            <div class="lbl"></div>
+            <div class="axis">
+              @for (t of ticks(); track t.left) {
+                <span class="tick" [class.minor]="!t.major" [style.left.%]="t.left">{{ t.text }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <div class="legend">
+            <span><i class="dot limb"></i> पंचांग अंग · Limb spans</span>
+            <span><i class="dot shubh"></i> शुभ · Auspicious</span>
+            <span><i class="dot ashubh"></i> अशुभ / दोष · Avoid</span>
+            @if (nowPercent() !== null) {
+              <span><i class="dot now"></i> अभी · Now</span>
+            }
+          </div>
+          <div class="inspector" aria-live="polite">
+            @if (hovered(); as sel) {
+              <strong>{{ sel.category }} · {{ sel.label }}</strong>
+              <span>{{ fmtRange(sel.startMinutes, sel.endMinutes) }}</span>
             } @else {
-              <div class="inspector-muted">Hover or tap any segment to inspect exact {{ clockMode() }} timestamps</div>
+              <span class="muted">किसी भी पट्टी पर टैप करें · Tap any bar for exact times</span>
             }
           </div>
         </div>
@@ -91,179 +133,65 @@ import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './pan
     </section>
   `,
   styles: [`
-    .chart-card {
-      background: #ffffff;
-      border: 1px solid #fed7aa;
-      border-radius: 14px;
-      padding: 1.15rem 1.25rem;
-      box-shadow: 0 2px 10px rgba(124, 45, 18, 0.04);
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-    .chart-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    .chart-head h3 { margin: 0; font-size: 1.1rem; color: #7c2d12; font-weight: 800; }
-    .chart-sub { margin: 0.25rem 0 0; font-size: 0.83rem; color: #78350f; }
-    .btn-chart-toggle {
-      background: #fff7ed;
-      color: #9a3412;
-      border: 1px solid #fdba74;
-      border-radius: 8px;
-      padding: 0.4rem 0.85rem;
-      font-weight: 700;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .btn-chart-toggle:hover { background: #ffedd5; }
+    .chart-card { background: #fff; border: 1px solid #fed7aa; border-radius: 14px; padding: 1.1rem 1.2rem; box-shadow: 0 2px 10px rgba(124, 45, 18, 0.04); display: flex; flex-direction: column; gap: 0.9rem; }
+    .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+    h3 { margin: 0; font-size: 1.1rem; color: #7c2d12; font-weight: 800; }
+    .chart-sub { margin: 0.25rem 0 0; font-size: 0.86rem; color: #78350f; }
+    .btn-toggle { background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; border-radius: 8px; padding: 0.4rem 0.85rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-toggle:hover { background: #ffedd5; }
 
-    .chart-shell {
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      overflow-x: auto;
-      padding-bottom: 0.25rem;
-    }
-    .sky-header, .timeline-row {
-      display: grid;
-      grid-template-columns: 112px minmax(520px, 1fr);
-      align-items: center;
-      gap: 0.65rem;
-    }
-    .track-label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #7c2d12;
-      white-space: nowrap;
-    }
-    .sky-bar {
-      position: relative;
-      height: 30px;
-      border-radius: 8px;
-      overflow: hidden;
-      display: flex;
-      border: 1px solid #fed7aa;
-      font-size: 0.72rem;
-      font-weight: 700;
-    }
-    .day-span {
-      background: linear-gradient(90deg, #fef3c7 0%, #fde68a 100%);
-      color: #78350f;
-      display: flex;
-      align-items: center;
-      padding: 0 0.55rem;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .night-span {
-      background: linear-gradient(90deg, #312e81 0%, #1e1b4b 100%);
-      color: #e0e7ff;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding: 0 0.55rem;
-      white-space: nowrap;
-    }
-    .cel-pin {
-      position: absolute;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.85);
-      color: #fef08a;
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 0.68rem;
-      border: 1px solid rgba(254, 240, 138, 0.45);
-      pointer-events: auto;
-      white-space: nowrap;
-    }
+    .chart { display: flex; flex-direction: column; gap: 0.45rem; }
+    .row { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 0.6rem; }
+    .lbl { font-size: 0.84rem; font-weight: 700; color: #7c2d12; }
+    .lane { position: relative; height: 36px; background: #fffaf5; border: 1px solid #fed7aa; border-radius: 8px; overflow: hidden; container-type: inline-size; }
 
-    .track-lane {
-      position: relative;
-      height: 34px;
-      background: #fffaf5;
-      border: 1px solid #fed7aa;
-      border-radius: 8px;
-      overflow: hidden;
-    }
-    .sunset-line {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: rgba(124, 45, 18, 0.35);
-      pointer-events: none;
-      z-index: 1;
-    }
-    .seg-block {
-      position: absolute;
-      top: 3px;
-      bottom: 3px;
-      border-radius: 6px;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 6px;
-      cursor: pointer;
-      font-size: 0.75rem;
-      font-weight: 700;
-      overflow: hidden;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-      z-index: 2;
-    }
-    .seg-block:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
-      z-index: 5;
-    }
-    .seg-block:hover, .seg-block.selected {
-      transform: translateY(-1px);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
-      z-index: 4;
-    }
-    .tone-neutral { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); color: #431407; border-color: #fdba74; }
-    .tone-shubh { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); color: #14532d; border-color: #22c55e; }
-    .tone-ashubh { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); color: #7f1d1d; border-color: #ef4444; }
-    .seg-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .sky { display: flex; height: 30px; font-size: 0.76rem; font-weight: 700; }
+    .day, .night { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; min-width: 0; }
+    .day { background: linear-gradient(90deg, #fef3c7, #fde68a); color: #78350f; }
+    .night { flex: 1; background: linear-gradient(90deg, #312e81, #1e1b4b); color: #e0e7ff; }
 
-    .chart-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      padding-top: 0.35rem;
-      border-top: 1px dashed #fed7aa;
-      font-size: 0.78rem;
+    .pins { position: relative; }
+    .pin { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1px solid; line-height: 1.5; }
+    .pin.moon { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .pin.now { background: #ea580c; color: #fff; border-color: #c2410c; }
+    .pin.edge-l { transform: none; }
+    .pin.edge-r { transform: translateX(-100%); }
+
+    .sunset-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(124, 45, 18, 0.3); pointer-events: none; }
+    .now-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ea580c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); pointer-events: none; z-index: 5; }
+
+    .seg { position: absolute; height: 30px; border-radius: 6px; border: 1px solid; display: flex; align-items: center; justify-content: center; padding: 0 4px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 0.76rem; overflow: hidden; z-index: 2; min-width: 6px; transition: box-shadow 0.12s ease; }
+    .seg:hover, .seg:focus-visible, .seg.selected { box-shadow: 0 0 0 2px #ea580c; z-index: 4; outline: none; }
+    .tone-neutral { background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #431407; border-color: #fdba74; }
+    .tone-shubh { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #14532d; border-color: #22c55e; }
+    .tone-ashubh { background: linear-gradient(135deg, #fee2e2, #fecaca); color: #7f1d1d; border-color: #ef4444; }
+    .seg-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .abbr, .xs .full { display: none; }
+    .xs { padding: 0 1px; font-size: 0.68rem; }
+    .xs .abbr { display: inline; }
+    @container (max-width: 760px) { .sm .full { display: none; } .sm .abbr { display: inline; } .seg { font-size: 0.7rem; padding: 0 2px; } }
+    @container (max-width: 420px) { .xs .abbr, .sm .abbr { display: none; } }
+
+    .axis { position: relative; height: 18px; border-top: 1px solid #fed7aa; container-type: inline-size; }
+    .tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 0.7rem; color: #78350f; font-weight: 600; white-space: nowrap; }
+    .tick::before { content: ''; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: #fdba74; }
+    @container (max-width: 560px) { .tick.minor { display: none; } }
+
+    .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; padding-top: 0.5rem; border-top: 1px dashed #fed7aa; font-size: 0.82rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; color: #475569; font-weight: 600; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .dot.limb { background: #fdba74; } .dot.shubh { background: #4ade80; } .dot.ashubh { background: #f87171; } .dot.now { background: #ea580c; width: 3px; }
+    .inspector { display: inline-flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: center; background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; padding: 0.3rem 0.75rem; border-radius: 999px; }
+    .muted { color: #78350f; font-style: italic; }
+
+    @media (max-width: 640px) {
+      .chart-card { padding: 0.9rem; }
+      .row { grid-template-columns: 1fr; gap: 0.15rem; }
+      .lbl:empty { display: none; }
+      .lbl { font-size: 0.76rem; }
+      .inspector { border-radius: 10px; width: 100%; }
     }
-    .legend-items { display: flex; flex-wrap: wrap; gap: 0.85rem; color: #475569; font-weight: 600; }
-    .leg { display: inline-flex; align-items: center; gap: 0.35rem; }
-    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-    .dot.limb { background: #fdba74; border: 1px solid #c2410c; }
-    .dot.shubh { background: #4ade80; border: 1px solid #16a34a; }
-    .dot.ashubh { background: #f87171; border: 1px solid #dc2626; }
-    .inspector-pill {
-      display: inline-flex;
-      gap: 0.5rem;
-      align-items: center;
-      background: #fff7ed;
-      border: 1px solid #f97316;
-      color: #7c2d12;
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-    }
-    .inspector-muted { color: #94a3b8; font-style: italic; }
   `]
 })
 export class PanchangTimelineChartComponent {
@@ -272,45 +200,142 @@ export class PanchangTimelineChartComponent {
   readonly visible = input<boolean>(true);
   readonly moonriseMinutes = input<number | null | undefined>(undefined);
   readonly moonsetMinutes = input<number | null | undefined>(undefined);
+  /** Current time at the location in the Panchang-day frame (null when not viewing today). */
+  readonly nowMinutes = input<number | null>(null);
   readonly toggleVisibility = output<void>();
 
   readonly hovered = signal<PanchangTimelineSegment | null>(null);
+  /** Rendered width (px) of the bar lanes, used to keep marker pins from colliding. */
+  private readonly laneWidth = signal(900);
 
-  readonly sunsetPercent = computed(() => {
+  constructor() {
+    // A new day / city means the previously inspected bar no longer exists.
+    effect(() => {
+      this.timeline();
+      untracked(() => this.hovered.set(null));
+    });
+    const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(entries => {
+        const w = entries[0]?.contentRect.width ?? 900;
+        // Label column (104px + gap) sits beside the lanes above 640px; card padding ≈ 40px.
+        this.laneWidth.set(Math.max(200, w - (w > 640 ? 154 : 30)));
+      });
+      ro.observe(host);
+      inject(DestroyRef).onDestroy(() => ro.disconnect());
+    }
+  }
+
+  private span(): number {
     const tl = this.timeline();
-    const total = Math.max(60, tl.dayEndMinutes - tl.dayStartMinutes);
-    return Math.min(92, Math.max(8, ((tl.sunsetMinutes - tl.dayStartMinutes) / total) * 100));
+    return Math.max(60, tl.dayEndMinutes - tl.dayStartMinutes);
+  }
+
+  private pct(mins: number): number {
+    return Math.min(100, Math.max(0, ((mins - this.timeline().dayStartMinutes) / this.span()) * 100));
+  }
+
+  readonly sunsetPercent = computed(() => this.pct(this.timeline().sunsetMinutes));
+
+  readonly nowPercent = computed(() => {
+    const n = this.nowMinutes();
+    return n === null ? null : this.pct(n);
   });
 
-  readonly moonrisePercent = computed(() => this.percentForMinute(this.moonriseMinutes()));
-  readonly moonsetPercent = computed(() => this.percentForMinute(this.moonsetMinutes()));
-
-  readonly trackRows = computed(() => {
+  readonly rows = computed<TrackRow[]>(() => {
     const tl = this.timeline();
     return [
-      { title: 'Tithi', segments: tl.tithiBars },
-      { title: 'Nakshatra', segments: tl.nakshatraBars },
-      { title: 'Yoga', segments: tl.yogaBars },
-      { title: 'Karana', segments: tl.karanaBars },
-      { title: 'Shubh / Dosha', segments: [...tl.auspiciousBands, ...tl.doshaBands] }
-    ];
+      this.pack('तिथि', 'Tithi', tl.tithiBars),
+      this.pack('नक्षत्र', 'Nakshatra', tl.nakshatraBars),
+      this.pack('योग', 'Yoga', tl.yogaBars),
+      this.pack('करण', 'Karana', tl.karanaBars),
+      this.pack('शुभ समय', 'Shubh Muhurat', tl.auspiciousBands),
+      this.pack('दोष / अशुभ', 'Dosha / Avoid', tl.doshaBands)
+    ].filter(r => r.items.length);
+  });
+
+  /** Places overlapping bars on separate sub-lanes so no two bars ever cover each other. */
+  private pack(title: string, hint: string, segs: PanchangTimelineSegment[] | undefined): TrackRow {
+    const laneEnds: number[] = [];
+    const items = [...(segs ?? [])]
+      .sort((a, b) => a.startMinutes - b.startMinutes)
+      .map(seg => {
+        const left = this.pct(seg.startMinutes);
+        const right = this.pct(seg.endMinutes);
+        // Pack by the real end time; the minimum visual width must not push neighbours to a new lane.
+        const width = Math.max(0.6, right - left);
+        let lane = laneEnds.findIndex(end => end <= left + 0.25);
+        if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
+        laneEnds[lane] = right;
+        const text = SHORT_LABELS[seg.label.toLowerCase()] ?? seg.label;
+        const size: PlacedSegment['size'] = width < 3.2 ? 'xs' : width < 9 ? 'sm' : 'md';
+        return { seg, left, width, lane, text, abbr: text.slice(0, 3), size };
+      });
+    return { title, hint, lanes: Math.max(1, laneEnds.length), items };
+  }
+
+  readonly pins = computed<Pin[]>(() => {
+    const raw: Omit<Pin, 'level'>[] = [];
+    const add = (key: string, mins: number | null | undefined, text: string, cls: string, title: string) => {
+      if (mins === null || mins === undefined || !Number.isFinite(mins)) return;
+      const tl = this.timeline();
+      const m = mins < tl.dayStartMinutes ? mins + 1440 : mins;
+      if (m > tl.dayEndMinutes) return;
+      const left = this.pct(m);
+      const edge = left < 8 ? ' edge-l' : left > 92 ? ' edge-r' : '';
+      raw.push({ key, left, text, cls: cls + edge, title });
+    };
+    add('mr', this.moonriseMinutes(), `☽ उदय ${this.fmtShort(this.moonriseMinutes())}`, 'moon', 'Moonrise');
+    add('ms', this.moonsetMinutes(), `☽ अस्त ${this.fmtShort(this.moonsetMinutes())}`, 'moon', 'Moonset');
+    const n = this.nowMinutes();
+    if (n !== null) add('now', n, `अभी ${this.fmtShort(n)}`, 'now', 'Current time at this location');
+    // Stagger pins whose rendered pills would overlap (pixel extents, honouring edge anchoring).
+    const lw = this.laneWidth();
+    const extent = (p: Omit<Pin, 'level'>): [number, number] => {
+      const x = (p.left / 100) * lw;
+      const w = p.text.length * 6.4 + 18;
+      return p.cls.includes('edge-l') ? [x, x + w] : p.cls.includes('edge-r') ? [x - w, x] : [x - w / 2, x + w / 2];
+    };
+    const placed: (Pin & { ext: [number, number] })[] = [];
+    for (const p of raw.sort((a, b) => a.left - b.left)) {
+      const ext = extent(p);
+      const clash = (lvl: number) => placed.some(q => q.level === lvl && ext[0] < q.ext[1] + 6 && q.ext[0] < ext[1] + 6);
+      const level = !clash(0) ? 0 : !clash(1) ? 1 : 2;
+      placed.push({ ...p, level, ext });
+    }
+    return placed.map(({ ext, ...p }) => p);
+  });
+
+  readonly pinRowHeight = computed(() => 22 * (Math.max(0, ...this.pins().map(p => p.level)) + 1));
+
+  readonly ticks = computed<Tick[]>(() => {
+    const tl = this.timeline();
+    const out: Tick[] = [];
+    if (this.clockMode() === 'vedic') {
+      for (let k = 1; k < 8; k++) {
+        out.push({ left: this.pct(tl.dayStartMinutes + k * 180), text: `${k * 7.5} Gh`, major: k % 2 === 0 });
+      }
+      return out;
+    }
+    const first = Math.ceil((tl.dayStartMinutes + 30) / 180) * 180;
+    for (let m = first; m <= tl.dayEndMinutes - 30; m += 180) {
+      const h = Math.floor((m % 1440) / 60);
+      const text = this.clockMode() === '12h' ? `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}` : `${String(this.clockMode() === '24+' && m >= 1440 ? h + 24 : h).padStart(2, '0')}:00`;
+      out.push({ left: this.pct(m), text, major: h % 6 === 0 });
+    }
+    return out;
   });
 
   fmtTime(mins: number): string {
     return formatMinutesAsClock(mins, this.clockMode(), this.timeline().dayStartMinutes);
   }
 
-  fmtRange(startMins: number, endMins: number): string {
-    return formatMinutesRange(startMins, endMins, this.clockMode(), this.timeline().dayStartMinutes);
+  private fmtShort(mins: number | null | undefined): string {
+    if (mins === null || mins === undefined) return '';
+    return this.fmtTime(mins).replace(' (+1d)', '');
   }
 
-  private percentForMinute(val: number | null | undefined): number | null {
-    if (val === null || val === undefined || !Number.isFinite(val)) return null;
-    const tl = this.timeline();
-    let adjusted = val;
-    if (adjusted < tl.dayStartMinutes) adjusted += 1440;
-    if (adjusted < tl.dayStartMinutes || adjusted > tl.dayEndMinutes) return null;
-    const total = Math.max(60, tl.dayEndMinutes - tl.dayStartMinutes);
-    return Math.min(97, Math.max(3, ((adjusted - tl.dayStartMinutes) / total) * 100));
+  fmtRange(startMins: number, endMins: number): string {
+    return formatMinutesRange(startMins, endMins, this.clockMode(), this.timeline().dayStartMinutes);
   }
 }
