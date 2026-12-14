@@ -26,7 +26,12 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       <!-- Date Navigator -->
       <div class="date-strip">
         <label for="itihaas-date">तिथि का इतिहास देखें (Select Date):</label>
-        <input type="date" [ngModel]="currentDate()" (ngModelChange)="currentDate.set($event); loadData()" id="itihaas-date" class="f-date" />
+        <div class="date-controls" role="group" [attr.aria-label]="locale.t('panchang.itihaas.dateNavLabel')">
+          <button type="button" class="btn-day" (click)="shiftDay(-1)">{{ locale.t('panchang.prevDay') }}</button>
+          <input type="date" [ngModel]="currentDate()" (ngModelChange)="onDateChange($event)" id="itihaas-date" class="f-date" required />
+          <button type="button" class="btn-day" [class.active]="isToday()" [attr.aria-current]="isToday() ? 'date' : null" (click)="goToday()">{{ locale.t('panchang.today') }}</button>
+          <button type="button" class="btn-day" (click)="shiftDay(1)">{{ locale.t('panchang.nextDay') }}</button>
+        </div>
         @if (studioPortalUrl(); as studioUrl) {
           <a [href]="studioUrl + '/automation?source=AajKaItihaas&date=' + currentDate()" target="_blank" rel="noopener" class="btn-studio-handoff">
             ⚡ Auto-Post History Reel in Studio →
@@ -35,10 +40,9 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       </div>
 
       <!-- Daily Dharmik Katha Highlight -->
-      @if (loadingKatha() && !dailyKatha()) {
+      @if (loadingKatha()) {
         <app-loading-state variant="rows" [count]="1" label="आज की प्रेरक पौराणिक कथा लोड हो रही है…" />
-      }
-      @if (dailyKatha(); as katha) {
+      } @else if (dailyKatha(); as katha) {
         <section class="katha-hero-card">
           <div class="katha-badge">✨ आज की प्रेरक पौराणिक कथा (Story of the Day)</div>
           <h2>{{ katha.title }}</h2>
@@ -84,7 +88,18 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         @if (loadingIncidents()) {
           <app-loading-state variant="rows" [count]="4" label="आज का इतिहास लोड हो रहा है… / Loading historical events…" />
         } @else if (filteredIncidents().length === 0) {
-          <div class="empty-history" role="status">{{ locale.t('panchang.itihaas.empty') }}</div>
+          <div class="empty-history" role="status">
+            <span class="empty-ico" aria-hidden="true">📜</span>
+            <p class="empty-title">{{ locale.t('panchang.itihaas.empty') }}</p>
+            <p class="empty-hint">{{ locale.t('panchang.itihaas.emptyHint') }}</p>
+            <div class="empty-actions">
+              <button type="button" class="btn-day" (click)="shiftDay(-1)">{{ locale.t('panchang.prevDay') }}</button>
+              @if (!isToday()) {
+                <button type="button" class="btn-day primary" (click)="goToday()">{{ locale.t('panchang.today') }}</button>
+              }
+              <button type="button" class="btn-day" (click)="shiftDay(1)">{{ locale.t('panchang.nextDay') }}</button>
+            </div>
+          </div>
         } @else {
           <div class="timeline-list">
             @for (inc of filteredIncidents(); track inc.id) {
@@ -164,14 +179,46 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       border-radius: 12px;
       display: flex;
       align-items: center;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
     }
     .date-strip label { font-size: 0.9rem; font-weight: 600; color: #78350f; }
+    .date-controls { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
     .f-date {
       padding: 0.4rem 0.75rem;
       border: 1px solid #fdba74;
       border-radius: 6px;
       font-size: 0.9rem;
+      min-height: 38px;
+    }
+    .f-date:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--focus-ring); }
+    .btn-day {
+      background: #ffffff;
+      border: 1px solid #fed7aa;
+      color: #7c2d12;
+      border-radius: 8px;
+      padding: 0.4rem 0.75rem;
+      min-height: 38px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-day:hover:not(.active):not(.primary) { background: #ffedd5; border-color: #fdba74; }
+    .btn-day.active, .btn-day.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn-day.primary:hover { background: var(--primary-hover); }
+    .empty-ico { font-size: 2rem; line-height: 1; display: block; margin-bottom: 0.5rem; }
+    .empty-title { margin: 0; font-weight: 700; }
+    .empty-hint { margin: 0.35rem 0 0.9rem; font-size: 0.88rem; color: var(--text-muted); }
+    .empty-actions { display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
+    @media (max-width: 600px) {
+      .itihaas-page { padding: 1rem 0.75rem 2.5rem; gap: 1.25rem; }
+      .header-box h1 { font-size: 1.5rem; }
+      .date-strip { padding: 0.75rem; flex-direction: column; align-items: stretch; }
+      .date-controls { display: grid; grid-template-columns: repeat(3, 1fr); }
+      .date-controls .f-date { grid-column: 1 / -1; order: -1; width: 100%; }
+      .btn-studio-handoff { margin-left: 0; text-align: center; }
+      .katha-hero-card { padding: 1.25rem; }
+      .katha-hero-card h2 { font-size: 1.3rem; }
     }
 
     .katha-hero-card {
@@ -406,15 +453,41 @@ export class AajKaItihaasComponent implements OnInit {
     return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
   }
 
+  readonly isToday = computed(() => this.currentDate() === toLocalDateKey());
+
+  onDateChange(value: string): void {
+    // A cleared native date input emits '' — keep the last valid date instead of querying nothing.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) return;
+    this.currentDate.set(value);
+    this.loadData();
+  }
+
+  shiftDay(delta: number): void {
+    const base = new Date(this.currentDate() + 'T00:00:00');
+    if (Number.isNaN(base.getTime())) return;
+    base.setDate(base.getDate() + delta);
+    this.currentDate.set(toLocalDateKey(base));
+    this.loadData();
+  }
+
+  goToday(): void {
+    this.currentDate.set(toLocalDateKey());
+    this.loadData();
+  }
+
   loadData(): void {
+    // Rapid date changes can resolve out of order; only the latest request may update the view.
+    const requestId = ++this.requestSeq;
     this.selectedCategory.set('All');
     this.loadingIncidents.set(true);
     this.loadingKatha.set(true);
     this.panchangService.getAajKaItihaas(this.currentDate())
-      .pipe(finalize(() => this.loadingIncidents.set(false)))
-      .subscribe(inc => this.incidents.set(inc));
+      .pipe(finalize(() => { if (requestId === this.requestSeq) this.loadingIncidents.set(false); }))
+      .subscribe(inc => { if (requestId === this.requestSeq) this.incidents.set(inc); });
     this.panchangService.getDailyKatha(this.currentDate())
-      .pipe(finalize(() => this.loadingKatha.set(false)))
-      .subscribe(k => this.dailyKatha.set(k));
+      .pipe(finalize(() => { if (requestId === this.requestSeq) this.loadingKatha.set(false); }))
+      .subscribe(k => { if (requestId === this.requestSeq) this.dailyKatha.set(k); });
   }
+
+  private requestSeq = 0;
 }

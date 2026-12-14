@@ -112,20 +112,34 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
               </div>
             }
           }
+          <p class="lookup-msg" role="status" aria-live="polite">
+            @if (nameQuery().trim() && detectedName()?.isResolved === false) {
+              <span class="lookup-warn">{{ locale.t('panchang.rashifal.nameUnresolved') }}</span>
+            }
+          </p>
         } @else {
           <div class="birth-bar-box">
             <label class="birth-field">
               <span>{{ isHi() ? 'जन्म तिथि' : 'Birth Date' }}</span>
-              <input type="date" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
+              <input type="date" required min="1900-01-01" [max]="todayKey" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event); birthFailed.set(false)" (keydown.enter)="lookupByBirth()" />
             </label>
             <label class="birth-field">
               <span>{{ isHi() ? 'जन्म समय (वैकल्पिक)' : 'Time (Optional)' }}</span>
               <input type="time" [ngModel]="birthTime()" (ngModelChange)="birthTime.set($event)" />
             </label>
-            <button type="button" class="btn-calc-birth" (click)="lookupByBirth()" [disabled]="!birthDate()">
-              🔮 {{ isHi() ? 'जन्म राशि निकालें' : 'Calculate Moon Rashi' }}
+            <button type="button" class="btn-calc-birth" (click)="lookupByBirth()" [disabled]="!birthDate() || resolvingBirth()" [attr.aria-busy]="resolvingBirth()">
+              @if (resolvingBirth()) {
+                <span class="btn-spinner" aria-hidden="true"></span> {{ locale.t('panchang.rashifal.birthResolving') }}
+              } @else {
+                🔮 {{ isHi() ? 'जन्म राशि निकालें' : 'Calculate Moon Rashi' }}
+              }
             </button>
           </div>
+          <p class="lookup-msg" role="status" aria-live="polite">
+            @if (birthFailed()) {
+              <span class="lookup-warn">{{ locale.t('panchang.rashifal.birthFailed') }}</span>
+            }
+          </p>
 
           @if (detectedBirth(); as bdet) {
             <div class="detected-banner">
@@ -149,7 +163,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       <section class="date-strip">
         <div class="date-controls">
           <button type="button" class="btn-nav" (click)="changeDay(-1)">‹ {{ isHi() ? 'पिछला' : 'Prev' }}</button>
-          <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event); loadDashboard()" class="date-picker" [attr.aria-label]="isHi() ? 'तिथि चुनें' : 'Select date'" />
+          <input type="date" [ngModel]="selectedDate()" (ngModelChange)="onSelectedDateChange($event)" class="date-picker" [attr.aria-label]="isHi() ? 'तिथि चुनें' : 'Select date'" />
           <button type="button" class="btn-today" (click)="today()">{{ isHi() ? 'आज' : 'Today' }}</button>
           <button type="button" class="btn-nav" (click)="changeDay(1)">{{ isHi() ? 'अगला' : 'Next' }} ›</button>
         </div>
@@ -222,13 +236,18 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
 
           <!-- 6. 5-Timeframe Guidance + Mantra & Actionable Do/Avoid -->
           <section class="guidance-card">
-            <div class="timeframe-tabs" role="tablist">
+            <div class="timeframe-tabs" role="tablist" [attr.aria-label]="isHi() ? 'राशिफल अवधि' : 'Forecast period'" (keydown)="onTabKeydown($event)">
               @for (tf of timeframeOrder; track tf) {
                 @if (cur.timeframes[tf]; as tabData) {
                   <button
                     type="button"
                     role="tab"
                     class="tf-tab"
+                    [id]="'tf-tab-' + tf"
+                    [attr.data-tf]="tf"
+                    aria-controls="tf-panel"
+                    [attr.aria-selected]="activeTimeframe() === tf"
+                    [attr.tabindex]="activeTimeframe() === tf ? 0 : -1"
                     [class.active]="activeTimeframe() === tf"
                     (click)="activeTimeframe.set(tf)">
                     {{ isHi() ? tabData.labelHi : tabData.labelEn }}
@@ -239,7 +258,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
             </div>
 
             @if (currentTimeframe(); as tfData) {
-              <div class="guidance-body">
+              <div class="guidance-body" id="tf-panel" role="tabpanel" [attr.aria-labelledby]="'tf-tab-' + activeTimeframe()" tabindex="0">
                 <div class="gb-forecast">
                   <h3>{{ isHi() ? tfData.titleHi : tfData.titleEn }}</h3>
                   <p class="gb-text">{{ isHi() ? tfData.overviewHi : tfData.overviewEn }}</p>
@@ -275,7 +294,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
           </section>
         }
       } @else {
-        <div class="error-card">
+        <div class="error-card" role="alert">
           <p>{{ errorMessage() || (isHi() ? 'राशिफल लोड करने में समस्या आई। कृपया पुनः प्रयास करें।' : 'Could not load Rashifal data. Please retry.') }}</p>
           <button type="button" class="btn-today" (click)="loadDashboard()">🔄 {{ isHi() ? 'पुनः प्रयास करें' : 'Retry' }}</button>
         </div>
@@ -418,6 +437,30 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       cursor: pointer;
     }
     .btn-calc-birth:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-calc-birth[aria-busy='true'] { opacity: 0.85; cursor: progress; }
+    .btn-spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      margin-right: 0.3rem;
+      vertical-align: -2px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #ffffff;
+      animation: rf-spin 0.75s linear infinite;
+    }
+    @keyframes rf-spin { to { transform: rotate(360deg); } }
+    .lookup-msg { margin: 0.5rem 0 0; min-height: 0; font-size: 0.85rem; }
+    .lookup-msg:empty { margin: 0; }
+    .lookup-warn {
+      display: inline-block;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-weight: 600;
+    }
 
     .detected-banner {
       margin-top: 0.85rem;
@@ -589,6 +632,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       gap: 0.4rem;
     }
     .tf-tab.active { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+    .guidance-body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 8px; }
     .tf-badge {
       background: rgba(255, 255, 255, 0.25);
       padding: 0.08rem 0.38rem;
@@ -674,6 +718,10 @@ export class RashifalComponent implements OnInit {
   readonly loading = signal<boolean>(true);
   readonly errorMessage = signal<string>('');
   readonly copiedMantra = signal<boolean>(false);
+  readonly resolvingBirth = signal<boolean>(false);
+  readonly birthFailed = signal<boolean>(false);
+  readonly todayKey = toLocalDateKey(new Date());
+  private dashboardSeq = 0;
 
   private readonly nameSubject = new Subject<string>();
 
@@ -716,15 +764,45 @@ export class RashifalComponent implements OnInit {
     this.loadDashboard();
   }
 
+  onSelectedDateChange(value: string): void {
+    // A cleared native date input emits '' — keep the last valid date.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) return;
+    this.selectedDate.set(value);
+    this.loadDashboard();
+  }
+
+  /** WAI-ARIA tabs pattern: arrow keys / Home / End move between timeframe tabs. */
+  onTabKeydown(event: KeyboardEvent): void {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const cur = this.activeRashi();
+    const available = this.timeframeOrder.filter(tf => !!cur?.timeframes[tf]);
+    if (available.length === 0) return;
+    event.preventDefault();
+    const idx = Math.max(0, available.indexOf(this.activeTimeframe()));
+    let next = idx;
+    if (event.key === 'ArrowRight') next = (idx + 1) % available.length;
+    else if (event.key === 'ArrowLeft') next = (idx - 1 + available.length) % available.length;
+    else if (event.key === 'Home') next = 0;
+    else next = available.length - 1;
+    const tf = available[next];
+    this.activeTimeframe.set(tf);
+    const host = event.currentTarget as HTMLElement | null;
+    host?.querySelector<HTMLElement>(`[data-tf="${tf}"]`)?.focus();
+  }
+
   loadDashboard(): void {
+    const requestId = ++this.dashboardSeq;
     this.loading.set(true);
     this.errorMessage.set('');
     this.service
       .getDailyRashifal(this.selectedDate())
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(finalize(() => { if (requestId === this.dashboardSeq) this.loading.set(false); }))
       .subscribe({
-        next: data => this.dashboard.set(data),
+        next: data => { if (requestId === this.dashboardSeq) this.dashboard.set(data); },
         error: () => {
+          if (requestId !== this.dashboardSeq) return;
+          this.dashboard.set(null);
           this.errorMessage.set(
             this.isHi() ? 'सर्वर से राशिफल प्राप्त नहीं हो सका।' : 'Could not fetch live Rashifal data.'
           );
@@ -757,13 +835,18 @@ export class RashifalComponent implements OnInit {
   }
 
   lookupByBirth(): void {
-    if (!this.birthDate()) return;
-    this.service.resolveByBirthDate(this.birthDate(), this.birthTime()).subscribe(res => {
-      this.detectedBirth.set(res);
-      if (res?.moonRashiKey) {
-        this.selectedRashiKey.set(res.moonRashiKey);
-      }
-    });
+    if (!this.birthDate() || this.resolvingBirth()) return;
+    this.resolvingBirth.set(true);
+    this.birthFailed.set(false);
+    this.service.resolveByBirthDate(this.birthDate(), this.birthTime())
+      .pipe(finalize(() => this.resolvingBirth.set(false)))
+      .subscribe(res => {
+        this.detectedBirth.set(res);
+        this.birthFailed.set(!res);
+        if (res?.moonRashiKey) {
+          this.selectedRashiKey.set(res.moonRashiKey);
+        }
+      });
   }
 
   selectRashi(key: string): void {
@@ -788,10 +871,14 @@ export class RashifalComponent implements OnInit {
   }
 
   copyMantra(mantra: string): void {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(mantra).catch(() => {});
-    }
-    this.copiedMantra.set(true);
-    setTimeout(() => this.copiedMantra.set(false), 1800);
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    // Only confirm "Copied" once the clipboard write actually succeeded.
+    navigator.clipboard.writeText(mantra).then(
+      () => {
+        this.copiedMantra.set(true);
+        setTimeout(() => this.copiedMantra.set(false), 1800);
+      },
+      () => this.copiedMantra.set(false)
+    );
   }
 }

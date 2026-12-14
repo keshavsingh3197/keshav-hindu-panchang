@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { LocaleService } from '../../../core/services/locale.service';
 import { CommonModule } from '@angular/common';
 
 export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
@@ -11,14 +12,14 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
     @if (error) {
       <div class="error-card" role="alert">
         <div class="error-head">
-          <span class="error-icon">⚠️</span>
+          <span class="error-icon" aria-hidden="true">⚠️</span>
           <div>
-            <strong>डेटा लोड नहीं हो सका (Unable to load data)</strong>
+            <strong>{{ locale.t('panchang.common.loadFailedTitle') }}</strong>
             <p>{{ error }}</p>
           </div>
         </div>
         @if (showRetry) {
-          <button type="button" class="btn-retry" (click)="retry.emit()">🔄 पुनः प्रयास करें (Retry)</button>
+          <button type="button" class="btn-retry" (click)="retry.emit()"><span aria-hidden="true">🔄</span> {{ locale.t('panchang.common.retry') }}</button>
         }
       </div>
     } @else if (variant === 'panchang') {
@@ -235,6 +236,11 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
       cursor: pointer;
     }
     .btn-retry:hover { background: #c2410c; }
+    .btn-retry { min-height: 40px; }
+    @media (max-width: 480px) {
+      .error-card { flex-direction: column; align-items: stretch; }
+      .btn-retry { width: 100%; }
+    }
     @keyframes skel-shimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
@@ -249,6 +255,7 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
   `],
 })
 export class LoadingStateComponent {
+  readonly locale = inject(LocaleService);
   @Input() variant: PanchangLoadingVariant = 'spinner';
   @Input() count = 4;
   @Input() label = 'लोड हो रहा है… Loading…';

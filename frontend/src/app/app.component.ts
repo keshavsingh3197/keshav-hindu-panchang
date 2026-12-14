@@ -1,5 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { LocaleService } from './core/services/locale.service';
 import { EcosystemBarComponent } from './features/shared/ecosystem-bar/ecosystem-bar.component';
 import { HeaderComponent } from './features/shared/header/header.component';
 import { AdSlotComponent } from './features/shared/ad-slot/ad-slot.component';
@@ -13,10 +17,11 @@ import { PanchangService } from './core/services/panchang.service';
   standalone: true,
   imports: [RouterOutlet, EcosystemBarComponent, HeaderComponent, AdSlotComponent, GlobalLoaderComponent],
   template: `
+    <a class="skip-link" href="#main-content" (click)="skipToMain($event)">{{ locale.t('panchang.a11y.skipToContent') }}</a>
     <app-global-loader />
     <app-ecosystem-bar />
     <app-header />
-    <main class="main-content">
+    <main id="main-content" class="main-content" tabindex="-1" #mainEl>
       <router-outlet />
     </main>
     <app-ad-slot placement="footer" />
@@ -45,6 +50,26 @@ import { PanchangService } from './core/services/panchang.service';
     }
     .main-content {
       flex: 1;
+    }
+    .main-content:focus { outline: none; }
+    .skip-link {
+      position: absolute;
+      top: 0.5rem;
+      left: 0.5rem;
+      z-index: 10000;
+      background: #431407;
+      color: #ffffff;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      transform: translateY(-200%);
+      transition: transform 0.15s ease;
+    }
+    .skip-link:focus,
+    .skip-link:focus-visible {
+      transform: translateY(0);
+      outline: 3px solid #fdba74;
+      outline-offset: 2px;
     }
     .app-footer {
       background: #1c0a00;
@@ -127,6 +152,52 @@ export class AppComponent implements OnInit {
   readonly footerSites = this.ecosystem.footerSites;
   readonly copyrightNotice = this.ecosystem.copyrightNotice;
   readonly creatorName = this.ecosystem.creatorName;
+  readonly locale = inject(LocaleService);
+
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly title = inject(Title);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly mainEl = viewChild<ElementRef<HTMLElement>>('mainEl');
+  /** The static <title> from index.html, used as the suffix for every page title. */
+  private readonly baseTitle = this.title.getTitle();
+  private readonly titleKey = signal<string | null>(null);
+  private lastPath: string | null = null;
+
+  constructor() {
+    // Per-page browser tab title from the same i18n keys as the header nav, so it
+    // follows the visitor's language and any copy served from the config DB.
+    effect(() => {
+      const key = this.titleKey();
+      const label = key ? this.locale.t(key).replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
+      this.title.setTitle(label ? `${label} | ${this.baseTitle}` : this.baseTitle);
+    });
+
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
+      .subscribe(e => {
+        let r = this.route;
+        while (r.firstChild) r = r.firstChild;
+        this.titleKey.set((r.snapshot.data['titleKey'] as string | undefined) ?? null);
+        // After an in-app navigation to another page, move focus to the new page so
+        // keyboard and screen-reader users start at its content instead of the old
+        // nav link. The initial load and query/fragment-only changes keep focus.
+        const path = e.urlAfterRedirects.split(/[?#]/)[0];
+        if (this.lastPath !== null && path !== this.lastPath) {
+          this.mainEl()?.nativeElement.focus({ preventScroll: true });
+        }
+        this.lastPath = path;
+      });
+  }
+
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    const main = this.mainEl()?.nativeElement;
+    if (main) {
+      main.focus();
+      main.scrollIntoView({ block: 'start' });
+    }
+  }
 
   ngOnInit(): void {
     this.ecosystem.load();

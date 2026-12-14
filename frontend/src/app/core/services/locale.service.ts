@@ -98,6 +98,21 @@ const BUILTIN_HI: Record<string, string> = {
   'panchang.nextDay': 'अगला दिन ›',
   'panchang.cityLabel': 'स्थान:',
   'ecosystem.language.label': 'भाषा',
+  'panchang.a11y.skipToContent': 'मुख्य सामग्री पर जाएं',
+  'panchang.common.retry': 'पुनः प्रयास करें',
+  'panchang.common.clearFilters': 'फ़िल्टर हटाएं',
+  'panchang.common.loadFailedTitle': 'डेटा लोड नहीं हो सका',
+  'panchang.festivals.searchLabel': 'व्रत एवं त्यौहार खोजें',
+  'panchang.festivals.emptyFilter': 'कोई व्रत या त्यौहार इस फ़िल्टर से मेल नहीं खाता।',
+  'panchang.festivals.emptyAll': 'अभी कोई आगामी व्रत या त्यौहार उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें।',
+  'panchang.festivals.resultCount': 'परिणाम',
+  'panchang.itihaas.dateNavLabel': 'तिथि चुनें',
+  'panchang.itihaas.emptyHint': 'पिछली या अगली तिथि देखें, या आज की तिथि पर लौटें।',
+  'panchang.rashifal.birthResolving': 'गणना हो रही है…',
+  'panchang.rashifal.birthFailed': 'जन्म राशि की गणना नहीं हो सकी। कृपया तिथि जांचें और पुनः प्रयास करें।',
+  'panchang.rashifal.nameUnresolved': 'इस नाम से राशि नहीं पहचानी जा सकी। कृपया नाम की वर्तनी बदलें या जन्म तिथि से खोजें।',
+  'panchang.videoHub.playVideo': 'वीडियो चलाएं',
+  'panchang.videoHub.nowPlaying': 'अभी चल रहा है',
 };
 
 const BUILTIN_EN: Record<string, string> = {
@@ -150,6 +165,21 @@ const BUILTIN_EN: Record<string, string> = {
   'panchang.nextDay': 'Next Day ›',
   'panchang.cityLabel': 'City:',
   'ecosystem.language.label': 'Language',
+  'panchang.a11y.skipToContent': 'Skip to main content',
+  'panchang.common.retry': 'Retry',
+  'panchang.common.clearFilters': 'Clear filters',
+  'panchang.common.loadFailedTitle': 'Unable to load data',
+  'panchang.festivals.searchLabel': 'Search festivals and vrats',
+  'panchang.festivals.emptyFilter': 'No vrat or festival matches this filter.',
+  'panchang.festivals.emptyAll': 'No upcoming vrats or festivals are available right now. Please try again shortly.',
+  'panchang.festivals.resultCount': 'results',
+  'panchang.itihaas.dateNavLabel': 'Choose date',
+  'panchang.itihaas.emptyHint': 'Try the previous or next date, or return to today.',
+  'panchang.rashifal.birthResolving': 'Calculating…',
+  'panchang.rashifal.birthFailed': 'Could not calculate your birth Rashi. Please check the date and try again.',
+  'panchang.rashifal.nameUnresolved': 'Could not detect a Rashi from this name. Try another spelling or search by birth date.',
+  'panchang.videoHub.playVideo': 'Play video',
+  'panchang.videoHub.nowPlaying': 'Now playing',
 };
 
 @Injectable({ providedIn: 'root' })

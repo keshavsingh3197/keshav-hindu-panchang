@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, afterNextRender, computed, inject, Injector, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -54,7 +54,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           <div class="player-wrapper">
             <iframe
               [src]="safeEmbedUrl()"
-              title="Featured Video"
+              [title]="featured.title"
               frameborder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen>
@@ -79,7 +79,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                 <span class="view-count">👁️ {{ featured.viewCount | number }} Views</span>
               }
             </div>
-            <h2>{{ featured.title }}</h2>
+            <h2 id="featured-title" tabindex="-1" #featuredTitle>{{ featured.title }}</h2>
             <p class="featured-desc">{{ featured.description }}</p>
 
             <div class="channel-attribution">
@@ -94,10 +94,10 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   ▶️ सब्सक्राइब करें (Subscribe Channel)
                 </a>
               }
-              <button (click)="shareVideo(featured)" class="btn-share">
+              <button type="button" (click)="shareVideo(featured)" class="btn-share">
                 📲 शेयर करें (Share)
               </button>
-              <button (click)="theaterMode.set(!theaterMode())" class="btn-theater" type="button">
+              <button (click)="theaterMode.set(!theaterMode())" class="btn-theater" type="button" [attr.aria-pressed]="theaterMode()">
                 {{ theaterMode() ? '⤢ Standard View' : '⛶ Theater Mode' }}
               </button>
             </div>
@@ -228,19 +228,28 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           @for (vid of filteredVideos(); track vid.id) {
             <article
               class="video-card"
-              [class.now-playing]="featuredVideo()?.id === vid.id"
-              (click)="setFeatured(vid)">
+              [class.now-playing]="featuredVideo()?.id === vid.id">
               <div class="thumb-container">
                 <img [src]="vid.thumbnailUrl" [alt]="vid.title" class="video-thumb" loading="lazy" decoding="async" />
                 @if (vid.isAutoSynced) {
                   <span class="live-chip">📡 {{ vid.format === 'Short' ? 'Short' : 'Auto' }}</span>
                 }
                 <span class="duration-badge">{{ vid.dateKey || vid.durationMinutes || 'Video' }}</span>
-                <div class="play-overlay">▶</div>
+                <div class="play-overlay" aria-hidden="true">▶</div>
+                @if (featuredVideo()?.id === vid.id) {
+                  <span class="now-playing-chip">{{ locale.t('panchang.videoHub.nowPlaying') }}</span>
+                }
               </div>
               <div class="card-info">
                 <span class="card-cat">{{ vid.category }}</span>
-                <h4>{{ vid.title }}</h4>
+                <h4>
+                  <button
+                    type="button"
+                    class="card-title-btn"
+                    [attr.aria-current]="featuredVideo()?.id === vid.id ? 'true' : null"
+                    [attr.aria-label]="locale.t('panchang.videoHub.playVideo') + ': ' + vid.title"
+                    (click)="setFeatured(vid)">{{ vid.title }}</button>
+                </h4>
                 <div class="card-footer">
                   <span>{{ vid.channelName }}</span>
                   <span>{{ vid.viewCount > 0 ? (vid.viewCount | number) + ' views' : (vid.dateKey || (vid.publishedDate | date:'MMM d')) }}</span>
@@ -512,6 +521,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       gap: 1.25rem;
     }
     .video-card {
+      position: relative;
       background: #ffffff;
       border: 1px solid #fed7aa;
       border-radius: 12px;
@@ -578,7 +588,36 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       opacity: 0;
       transition: opacity 0.2s;
     }
-    .video-card:hover .play-overlay { opacity: 1; }
+    .video-card:hover .play-overlay,
+    .video-card:focus-within .play-overlay { opacity: 1; }
+    .video-card:focus-within {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .video-card:focus-within .card-title-btn:focus-visible { outline: none; }
+    /* Stretched button: the whole card is one large, keyboard-reachable play target. */
+    .card-title-btn {
+      all: unset;
+      cursor: pointer;
+    }
+    .card-title-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .now-playing-chip {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #ea580c;
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+    }
+    #featured-title:focus { outline: none; }
     .card-info {
       padding: 1rem;
       display: flex;
@@ -744,6 +783,8 @@ export class VideoHubComponent implements OnInit {
   readonly ecosystem = inject(EcosystemConfigService);
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
+  private readonly injector = inject(Injector);
+  private readonly featuredTitle = viewChild<ElementRef<HTMLElement>>('featuredTitle');
 
   readonly allVideos = signal<SpiritualVideo[]>([]);
   readonly featuredVideo = signal<SpiritualVideo | null>(null);
@@ -886,9 +927,12 @@ export class VideoHubComponent implements OnInit {
 
   setFeatured(vid: SpiritualVideo): void {
     this.featuredVideo.set(vid);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    if (typeof window === 'undefined') return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    // Move keyboard / screen-reader focus to the player's title once it re-renders,
+    // so the selection is announced and Tab continues from the player controls.
+    afterNextRender(() => this.featuredTitle()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   shareVideo(vid: SpiritualVideo): void {
