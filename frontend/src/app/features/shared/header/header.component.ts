@@ -16,14 +16,14 @@ import { LocaleService } from '../../../core/services/locale.service';
           <span class="brand-sub">{{ locale.t('panchang.brand.sub') }}</span>
         </a>
 
-        <nav class="nav-links">
-          <a routerLink="/panchang" routerLinkActive="active-nav">{{ locale.t('panchang.nav.home') }}</a>
-          <a routerLink="/rashifal" routerLinkActive="active-nav">🔮 {{ locale.t('panchang.nav.rashifal') }}</a>
-          <a routerLink="/videos" routerLinkActive="active-nav">🎥 {{ locale.t('panchang.nav.videoHub') }}</a>
-          <a routerLink="/itihaas" routerLinkActive="active-nav">📜 {{ locale.t('panchang.nav.itihaas') }}</a>
-          <a routerLink="/festivals" routerLinkActive="active-nav">🪔 {{ locale.t('panchang.nav.vrat') }}</a>
+        <nav class="nav-links" aria-label="Primary">
+          <a routerLink="/panchang" routerLinkActive="active-nav" ariaCurrentWhenActive="page">{{ locale.t('panchang.nav.home') }}</a>
+          <a routerLink="/rashifal" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🔮</span> {{ locale.t('panchang.nav.rashifal') }}</a>
+          <a routerLink="/videos" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🎥</span> {{ locale.t('panchang.nav.videoHub') }}</a>
+          <a routerLink="/itihaas" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">📜</span> {{ locale.t('panchang.nav.itihaas') }}</a>
+          <a routerLink="/festivals" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🪔</span> {{ locale.t('panchang.nav.vrat') }}</a>
           @if (auth.isAdmin()) {
-            <a routerLink="/admin" routerLinkActive="active-nav" class="admin-link">🛡️ {{ locale.t('panchang.nav.admin') }}</a>
+            <a routerLink="/admin" routerLinkActive="active-nav" ariaCurrentWhenActive="page" class="admin-link"><span aria-hidden="true">🛡️</span> {{ locale.t('panchang.nav.admin') }}</a>
           }
         </nav>
 
@@ -36,6 +36,8 @@ import { LocaleService } from '../../../core/services/locale.service';
                   class="lang-btn"
                   [class.active]="locale.language() === lang.code"
                   [disabled]="!locale.canSwitch()"
+                  [attr.aria-pressed]="locale.language() === lang.code"
+                  [attr.lang]="lang.code"
                   (click)="locale.set(lang.code)"
                   [title]="lang.label">
                   {{ lang.shortLabel }}
@@ -45,7 +47,7 @@ import { LocaleService } from '../../../core/services/locale.service';
           }
           @if (auth.isAuthenticated()) {
             <div class="user-chip">
-              <span class="user-avatar">{{ auth.user()?.displayName?.charAt(0) || 'U' }}</span>
+              <span class="user-avatar" aria-hidden="true">{{ auth.user()?.displayName?.charAt(0) || 'U' }}</span>
               <span class="user-name">{{ auth.user()?.displayName }}</span>
               <span class="user-role">{{ auth.user()?.roles?.[0] || 'User' }}</span>
               <button (click)="logout()" class="btn-logout" title="Sign out">Sign Out</button>
@@ -61,7 +63,9 @@ import { LocaleService } from '../../../core/services/locale.service';
   `,
   styles: [`
     .main-header {
-      background: #ffffff;
+      background: rgba(255, 255, 255, 0.94);
+      -webkit-backdrop-filter: saturate(1.4) blur(8px);
+      backdrop-filter: saturate(1.4) blur(8px);
       border-bottom: 2px solid #fdba74;
       position: sticky;
       top: 0;
@@ -112,6 +116,9 @@ import { LocaleService } from '../../../core/services/locale.service';
       border-radius: 999px;
       cursor: pointer;
     }
+    .lang-btn:hover:not(:disabled):not(.active) {
+      background: #ffedd5;
+    }
     .lang-btn.active {
       background: #ea580c;
       color: #ffffff;
@@ -129,6 +136,12 @@ import { LocaleService } from '../../../core/services/locale.service';
       padding: 0.4rem 0.65rem;
       border-radius: 6px;
       transition: all 0.2s ease;
+    }
+    .nav-links a {
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
     }
     .nav-links a:hover {
       color: #c2410c;
@@ -221,7 +234,22 @@ import { LocaleService } from '../../../core/services/locale.service';
         padding-bottom: 0.25rem;
         gap: 0.4rem;
       }
-      .nav-link { white-space: nowrap; }
+      .nav-links a { flex-shrink: 0; padding: 0.5rem 0.75rem; }
+      .nav-links {
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+        -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
+        mask-image: linear-gradient(90deg, #000 92%, transparent);
+      }
+      .nav-links a { scroll-snap-align: start; }
+    }
+    @media (max-width: 560px) {
+      .brand-badge { font-size: 1.15rem; }
+      .brand-sub { display: none; }
+      .user-name, .user-role { display: none; }
+      .user-chip { padding: 0.25rem 0.4rem; }
+      .header-actions { gap: 0.5rem; }
+      .lang-btn { padding: 0.35rem 0.6rem; }
     }
   `]
 })

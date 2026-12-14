@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -40,26 +40,26 @@ const POPULAR_CITIES = [
   template: `
     <div class="panchang-page">
       @if (adminDenied()) {
-        <div class="alert-denied">
+        <div class="alert-denied" role="alert">
           <span>🛡️ <strong>Admin Access Required:</strong> Only users with the <code>Admin</code> role can access the Panchang Admin Console.</span>
-          <button type="button" (click)="adminDenied.set(false)" class="btn-close-alert">✕</button>
+          <button type="button" (click)="adminDenied.set(false)" class="btn-close-alert" aria-label="Dismiss" title="Dismiss">✕</button>
         </div>
       }
 
       <!-- Date, Global City & Instant Toolbar -->
-      <section class="control-strip">
+      <section class="control-strip" aria-label="Date and location">
         <div class="control-row">
-          <div class="date-selector">
+          <div class="date-selector" role="group" aria-label="Date">
             <button type="button" (click)="changeDay(-1)" class="btn-nav">‹ Prev</button>
-            <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event); loadPanchang()" class="date-picker" />
+            <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event); loadPanchang()" class="date-picker" aria-label="Select date" />
             <button type="button" (click)="today()" class="btn-today">Today</button>
             <button type="button" (click)="changeDay(1)" class="btn-nav">Next ›</button>
-            <button type="button" (click)="showMonthJump.set(!showMonthJump())" class="btn-nav">📅 {{ showMonthJump() ? 'Hide' : 'Month/Year' }}</button>
+            <button type="button" (click)="showMonthJump.set(!showMonthJump())" class="btn-nav" [attr.aria-expanded]="showMonthJump()">📅 {{ showMonthJump() ? 'Hide' : 'Month/Year' }}</button>
           </div>
 
           <div class="city-search-wrap">
             <label for="global-city-input">📍 Location:</label>
-            <div class="city-input-box">
+            <div class="city-input-box" (keydown.escape)="dropdownOpen.set(false)">
               <input
                 id="global-city-input"
                 type="text"
@@ -67,12 +67,17 @@ const POPULAR_CITIES = [
                 [ngModel]="citySearchText()"
                 (ngModelChange)="onCitySearchType($event)"
                 (focus)="dropdownOpen.set(true)"
+                role="combobox"
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-controls="global-city-options"
+                [attr.aria-expanded]="dropdownOpen() && citySuggestions().length > 0"
                 placeholder="Search any city worldwide (Mumbai, New York, Ujjain…)" />
               @if (searchingCities()) {
                 <span class="mini-spin inline-spin" aria-hidden="true"></span>
               }
               @if (dropdownOpen() && citySuggestions().length > 0) {
-                <div class="city-dropdown" role="listbox">
+                <div class="city-dropdown" id="global-city-options">
                   @for (c of citySuggestions(); track c.id + c.latitude) {
                     <button type="button" class="city-option" (click)="selectCity(c)">
                       <span class="co-main">{{ c.name }}</span>
@@ -82,7 +87,7 @@ const POPULAR_CITIES = [
                 </div>
               }
             </div>
-            <button type="button" class="btn-nav" (click)="showCustomCoords.set(!showCustomCoords())" title="Enter custom latitude & longitude">
+            <button type="button" class="btn-nav" (click)="showCustomCoords.set(!showCustomCoords())" title="Enter custom latitude & longitude" [attr.aria-expanded]="showCustomCoords()">
               🌐 {{ showCustomCoords() ? 'Close Coords' : 'Lat/Lon' }}
             </button>
           </div>
@@ -90,12 +95,13 @@ const POPULAR_CITIES = [
 
         <!-- Quick City Chips + Clock Format + Tradition Mode -->
         <div class="toolbar-subrow">
-          <div class="quick-cities">
+          <div class="quick-cities" role="group" aria-label="Popular cities">
             @for (cityLabel of popularCities; track cityLabel) {
               <button
                 type="button"
                 class="pill-toggle"
                 [class.active]="selectedLocation() === cityLabel && !customCoords()"
+                [attr.aria-pressed]="selectedLocation() === cityLabel && !customCoords()"
                 (click)="pickQuickCity(cityLabel)">
                 {{ cityLabel.split(',')[0] }}
               </button>
@@ -103,14 +109,14 @@ const POPULAR_CITIES = [
           </div>
 
           <div class="format-switches">
-            <div class="seg-group" aria-label="Clock format">
+            <div class="seg-group" role="group" aria-label="Clock format">
               @for (m of clockModes; track m.value) {
-                <button type="button" class="seg-btn" [class.active]="clockMode() === m.value" (click)="setClockMode(m.value)">{{ m.label }}</button>
+                <button type="button" class="seg-btn" [class.active]="clockMode() === m.value" [attr.aria-pressed]="clockMode() === m.value" (click)="setClockMode(m.value)">{{ m.label }}</button>
               }
             </div>
-            <div class="seg-group" aria-label="Lunar month system">
-              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'purnimanta'" (click)="setSchoolMode('purnimanta')">Purnimanta</button>
-              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'amanta'" (click)="setSchoolMode('amanta')">Amanta</button>
+            <div class="seg-group" role="group" aria-label="Lunar month system">
+              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'purnimanta'" [attr.aria-pressed]="schoolMode() === 'purnimanta'" (click)="setSchoolMode('purnimanta')">Purnimanta</button>
+              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'amanta'" [attr.aria-pressed]="schoolMode() === 'amanta'" (click)="setSchoolMode('amanta')">Amanta</button>
             </div>
           </div>
         </div>
@@ -120,9 +126,9 @@ const POPULAR_CITIES = [
             <label>Year:
               <input type="number" class="jump-input" [ngModel]="selectedYear()" (ngModelChange)="jumpToYear($event)" min="1800" max="2200" />
             </label>
-            <div class="months-grid">
+            <div class="months-grid" role="group" aria-label="Month">
               @for (mn of monthNames; track mn; let idx = $index) {
-                <button type="button" class="pill-toggle" [class.active]="selectedMonthIndex() === idx" (click)="jumpToMonth(idx)">{{ mn }}</button>
+                <button type="button" class="pill-toggle" [class.active]="selectedMonthIndex() === idx" [attr.aria-pressed]="selectedMonthIndex() === idx" (click)="jumpToMonth(idx)">{{ mn }}</button>
               }
             </div>
           </div>
@@ -130,11 +136,11 @@ const POPULAR_CITIES = [
 
         @if (showCustomCoords()) {
           <div class="coords-strip">
-            <input type="text" [(ngModel)]="coordLabel" placeholder="Label (e.g. Kedarnath Shrine)" class="date-picker" />
-            <input type="number" step="0.0001" [(ngModel)]="coordLat" placeholder="Latitude (e.g. 30.7346)" class="jump-input wide-num" />
-            <input type="number" step="0.0001" [(ngModel)]="coordLon" placeholder="Longitude (e.g. 79.0669)" class="jump-input wide-num" />
-            <input type="text" [(ngModel)]="coordTz" placeholder="IANA Tz (optional e.g. Asia/Kolkata)" class="date-picker" />
-            <button type="button" class="btn-today" (click)="applyCustomCoords()">Apply Location</button>
+            <input type="text" [(ngModel)]="coordLabel" placeholder="Label (e.g. Kedarnath Shrine)" class="date-picker" aria-label="Location label" />
+            <input type="number" step="0.0001" [(ngModel)]="coordLat" placeholder="Latitude (e.g. 30.7346)" class="jump-input wide-num" aria-label="Latitude" min="-90" max="90" />
+            <input type="number" step="0.0001" [(ngModel)]="coordLon" placeholder="Longitude (e.g. 79.0669)" class="jump-input wide-num" aria-label="Longitude" min="-180" max="180" />
+            <input type="text" [(ngModel)]="coordTz" placeholder="IANA Tz (optional e.g. Asia/Kolkata)" class="date-picker" aria-label="Time zone" />
+            <button type="button" class="btn-today" (click)="applyCustomCoords()" [disabled]="!coordsValid()">Apply Location</button>
           </div>
         }
       </section>
@@ -254,7 +260,7 @@ const POPULAR_CITIES = [
             <div class="limb-card">
               <div class="limb-head-row">
                 <span class="limb-label">{{ locale.t('panchang.card.tithi') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('tithi', p)" title="View Tithi Swami & % elapsed">ⓘ</button>
+                <button type="button" class="info-dot" (click)="openInfo('tithi', p)" title="View Tithi Swami & % elapsed" aria-label="View Tithi Swami & % elapsed">ⓘ</button>
               </div>
               <div class="limb-val">{{ p.tithi }}</div>
               <div class="limb-sub">{{ convertStr(p.tithiEndTime) }}</div>
@@ -266,7 +272,7 @@ const POPULAR_CITIES = [
             <div class="limb-card">
               <div class="limb-head-row">
                 <span class="limb-label">{{ locale.t('panchang.card.nakshatra') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('nakshatra', p)" title="View Nakshatra Deity, Pada & % elapsed">ⓘ</button>
+                <button type="button" class="info-dot" (click)="openInfo('nakshatra', p)" title="View Nakshatra Deity, Pada & % elapsed" aria-label="View Nakshatra Deity, Pada & % elapsed">ⓘ</button>
               </div>
               <div class="limb-val">{{ p.nakshatra }}</div>
               <div class="limb-sub">{{ convertStr(p.nakshatraEndTime) }}</div>
@@ -278,7 +284,7 @@ const POPULAR_CITIES = [
             <div class="limb-card">
               <div class="limb-head-row">
                 <span class="limb-label">{{ locale.t('panchang.card.yoga') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('yoga', p)" title="View Yoga % elapsed at Sunrise">ⓘ</button>
+                <button type="button" class="info-dot" (click)="openInfo('yoga', p)" title="View Yoga % elapsed at Sunrise" aria-label="View Yoga % elapsed at Sunrise">ⓘ</button>
               </div>
               <div class="limb-val">{{ p.yoga }}</div>
               <div class="limb-sub">{{ convertStr(p.yogaEndTime) }}</div>
@@ -290,7 +296,7 @@ const POPULAR_CITIES = [
             <div class="limb-card">
               <div class="limb-head-row">
                 <span class="limb-label">{{ locale.t('panchang.card.karana') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('karana', p)" title="View All Day Karana transitions">ⓘ</button>
+                <button type="button" class="info-dot" (click)="openInfo('karana', p)" title="View All Day Karana transitions" aria-label="View All Day Karana transitions">ⓘ</button>
               </div>
               <div class="limb-val">{{ p.karana }}</div>
               <div class="limb-sub">{{ convertStr(p.karanaEndTime) }}</div>
@@ -302,7 +308,7 @@ const POPULAR_CITIES = [
             <div class="limb-card">
               <div class="limb-head-row">
                 <span class="limb-label">{{ locale.t('panchang.card.vaara') }}</span>
-                <button type="button" class="info-dot" (click)="openInfo('vaara', p)" title="View Weekday Shool & Anandadi Yoga">ⓘ</button>
+                <button type="button" class="info-dot" (click)="openInfo('vaara', p)" title="View Weekday Shool & Anandadi Yoga" aria-label="View Weekday Shool & Anandadi Yoga">ⓘ</button>
               </div>
               <div class="limb-val">{{ p.vaara }}</div>
               <div class="limb-sub">{{ p.paksha }}</div>
@@ -329,7 +335,7 @@ const POPULAR_CITIES = [
           <div class="card timing-card">
             <div class="card-head-flex">
               <h3>{{ locale.t('panchang.sunMoon.heading') }}</h3>
-              <button type="button" class="info-dot" (click)="openInfo('sunrise', p)" title="Civil, Nautical & Astronomical Dawn">ⓘ</button>
+              <button type="button" class="info-dot" (click)="openInfo('sunrise', p)" title="Civil, Nautical & Astronomical Dawn" aria-label="Civil, Nautical & Astronomical Dawn">ⓘ</button>
             </div>
             <div class="two-col-list">
               <div class="time-row"><span class="t-name">{{ locale.t('panchang.sun.sunrise') }}</span><span class="t-time">{{ convertStr(p.sunrise) }}</span></div>
@@ -344,7 +350,7 @@ const POPULAR_CITIES = [
           <div class="card timing-card">
             <div class="card-head-flex">
               <h3>{{ locale.t('panchang.muhurat.heading') }}</h3>
-              <button type="button" class="info-dot" (click)="openInfo('muhurat', p)" title="Muhurat & Dosha calculation notes">ⓘ</button>
+              <button type="button" class="info-dot" (click)="openInfo('muhurat', p)" title="Muhurat & Dosha calculation notes" aria-label="Muhurat & Dosha calculation notes">ⓘ</button>
             </div>
             <div class="two-col-list">
               <div class="time-row auspicious"><span class="t-name">{{ locale.t('panchang.card.brahma') }}</span><span class="t-time">{{ convertStr(p.brahmaMuhurat) }}</span></div>
@@ -455,13 +461,14 @@ const POPULAR_CITIES = [
     .control-strip { padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
     .control-row, .toolbar-subrow, .hero-top, .section-title, .limb-head-row, .card-head-flex, .alert-denied { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
     .date-selector, .city-search-wrap, .quick-cities, .format-switches, .coords-strip { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-    .date-picker, .city-input, .jump-input { padding: 0.4rem 0.6rem; border: 1px solid #fdba74; border-radius: 7px; font: 600 0.86rem inherit; color: #1e293b; }
+    .date-picker, .city-input, .jump-input { padding: 0.4rem 0.6rem; border: 1px solid #fdba74; border-radius: 7px; font-weight: 600; font-size: 0.86rem; color: #1e293b; }
     .city-input-box { position: relative; min-width: min(310px, 75vw); }
     .city-input { width: 100%; box-sizing: border-box; padding-right: 1.8rem; }
     .inline-spin { position: absolute; right: 8px; top: 10px; }
     .city-dropdown { position: absolute; left: 0; right: 0; top: 100%; z-index: 40; margin-top: 4px; background: #fff; border: 1px solid #fdba74; border-radius: 10px; max-height: 260px; overflow: auto; box-shadow: 0 10px 24px rgba(67, 20, 7, 0.14); }
     .city-option { width: 100%; border: none; border-bottom: 1px solid #fff7ed; background: #fff; padding: 0.5rem 0.75rem; text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
-    .city-option:hover { background: #fff7ed; }
+    .city-option:hover, .city-option:focus-visible { background: #fff7ed; }
+    .city-option:focus-visible { outline-offset: -3px; }
     .co-main { font-weight: 700; font-size: 0.86rem; color: #431407; }
     .co-meta { font-size: 0.74rem; color: #78350f; }
 
@@ -492,7 +499,7 @@ const POPULAR_CITIES = [
     .section { display: flex; flex-direction: column; gap: 0.8rem; }
     .section-title h2 { margin: 0; font-size: 1.2rem; color: #431407; font-weight: 800; }
     .sub-badge { font-size: 0.74rem; background: #ffedd5; color: #c2410c; padding: 0.2rem 0.58rem; border-radius: 999px; font-weight: 600; }
-    .grid-5 { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .grid-5 { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
     .limb-card { padding: 0.95rem 0.8rem; text-align: center; }
     .limb-label { font-size: 0.8rem; font-weight: 700; color: #c2410c; }
     .limb-val { font-size: 1.15rem; font-weight: 800; color: #431407; margin: 0.22rem 0; }
@@ -500,9 +507,24 @@ const POPULAR_CITIES = [
     .limb-next { font-size: 0.72rem; color: #9a3412; margin-top: 0.35rem; background: #fff7ed; padding: 2px 6px; border-radius: 6px; }
     .info-dot { border: 1px solid #fdba74; background: #fff7ed; color: #9a3412; border-radius: 999px; width: 22px; height: 22px; font-size: 0.76rem; font-weight: 800; cursor: pointer; }
     .info-dot:hover { background: #ea580c; color: #fff; }
+    .info-dot { flex-shrink: 0; display: inline-grid; place-items: center; padding: 0; }
 
     .timing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     @media (max-width: 800px) { .timing-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+      .panchang-page { padding: 1rem 0.75rem 2.5rem; gap: 1rem; }
+      .control-strip { padding: 0.75rem; }
+      .date-selector { width: 100%; }
+      .date-selector .date-picker { flex: 1 1 140px; }
+      .city-search-wrap, .city-input-box { width: 100%; min-width: 0; }
+      .quick-cities { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; }
+      .quick-cities .pill-toggle { flex-shrink: 0; }
+      .btn-nav, .btn-today, .pill-toggle, .seg-btn { min-height: 36px; }
+      .panchang-hero { padding: 1.1rem; border-radius: 14px; }
+      .hero-title-box h1 { font-size: 1.4rem; }
+      .quick-muhurat-badge { width: 100%; }
+      .coords-strip > * { flex: 1 1 100%; width: 100%; }
+    }
     .card { padding: 1.05rem; }
     .card h3 { margin: 0; font-size: 1.06rem; color: #7c2d12; }
     .two-col-list { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.7rem; }
@@ -524,7 +546,7 @@ const POPULAR_CITIES = [
     .sd-en { font-size: 0.98rem; font-weight: 700; color: #92400e; }
     .sd-tithi-pill { background: #fde68a; color: #78350f; padding: 0.18rem 0.6rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; border: 1px solid #f59e0b; }
     .sd-desc { margin: 0; font-size: 0.88rem; color: #451a03; line-height: 1.45; }
-    .sd-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.55rem; margin-top: 0.15rem; }
+    .sd-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 0.55rem; margin-top: 0.15rem; }
     .sd-meta-box { background: rgba(255, 255, 255, 0.72); border: 1px solid #fcd34d; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.81rem; color: #451a03; display: flex; flex-direction: column; gap: 2px; }
     .sd-meta-box strong { color: #92400e; font-size: 0.77rem; }
     .btn-sd-link { background: #b45309; color: #fff; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
@@ -543,7 +565,7 @@ const POPULAR_CITIES = [
     .pk-status-pill.active { background: #dc2626; color: #fff; border-color: #b91c1c; }
     .pk-summary-hi { margin: 0; font-size: 0.94rem; font-weight: 700; color: #1e293b; }
     .pk-summary-en { margin: -0.35rem 0 0; font-size: 0.84rem; color: #475569; }
-    .pk-window-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.65rem; }
+    .pk-window-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 0.65rem; }
     .pk-time-box { background: rgba(255, 255, 255, 0.82); border: 1px solid #fecaca; border-radius: 10px; padding: 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 2px; }
     .panchak-free .pk-time-box { border-color: #bbf7d0; }
     .pk-time-lbl { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
@@ -560,15 +582,15 @@ const POPULAR_CITIES = [
     .panchak-free .pk-guidance { border-left-color: #22c55e; }
     .pk-guide-en { font-size: 0.78rem; color: #64748b; }
     .video-cta-card { background: linear-gradient(135deg, #ea580c, #9a3412); color: #fff; padding: 1.35rem; border-radius: 14px; }
-    .v-tag { font: 700 0.75rem inherit; color: #fef08a; text-transform: uppercase; }
+    .v-tag { font-weight: 700; font-size: 0.75rem; color: #fef08a; text-transform: uppercase; }
     .v-cta-content h3 { margin: 0.3rem 0; font-size: 1.2rem; }
     .v-cta-content p { margin: 0; font-size: 0.88rem; color: #ffedd5; max-width: 650px; }
     .v-cta-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.75rem; }
-    .btn-video { background: #fff; color: #7c2d12; padding: 0.55rem 1.05rem; border-radius: 8px; font: 700 0.88rem inherit; text-decoration: none; }
+    .btn-video { background: #fff; color: #7c2d12; padding: 0.55rem 1.05rem; border-radius: 8px; font-weight: 700; font-size: 0.88rem; text-decoration: none; }
     .btn-video-studio { background: #431407; color: #fef08a; border: 1px solid rgba(254, 240, 138, 0.45); }
     .alert-denied { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.65rem 0.9rem; border-radius: 10px; }
-    .btn-close-alert { background: transparent; border: 0; font: 800 1rem inherit; cursor: pointer; color: inherit; }
-    .refreshing-pill { display: inline-flex; align-items: center; gap: 0.4rem; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 0.3rem 0.7rem; border-radius: 999px; font: 600 0.8rem inherit; align-self: flex-start; }
+    .btn-close-alert { background: transparent; border: 0; font-weight: 800; font-size: 1rem; cursor: pointer; color: inherit; }
+    .refreshing-pill { display: inline-flex; align-items: center; gap: 0.4rem; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 0.3rem 0.7rem; border-radius: 999px; font-weight: 600; font-size: 0.8rem; align-self: flex-start; }
     .mini-spin { width: 14px; height: 14px; border-radius: 999px; border: 2px solid rgba(234, 88, 12, 0.25); border-top-color: #ea580c; animation: p-spin 0.75s linear infinite; }
     @keyframes p-spin { to { transform: rotate(360deg); } }
   `]
@@ -683,8 +705,25 @@ export class DailyPanchangComponent implements OnInit {
     this.loadPanchang();
   }
 
+  /** Latitude/longitude must both be numbers inside their valid geographic ranges. */
+  coordsValid(): boolean {
+    const lat = this.coordLat;
+    const lon = this.coordLon;
+    return lat !== null && lon !== null
+      && Number.isFinite(lat) && Number.isFinite(lon)
+      && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+  }
+
+  /** Close the city suggestions when the user clicks anywhere outside the search box. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.dropdownOpen()) return;
+    const target = event.target as Element | null;
+    if (!target?.closest?.('.city-input-box')) this.dropdownOpen.set(false);
+  }
+
   applyCustomCoords(): void {
-    if (this.coordLat === null || this.coordLon === null || !Number.isFinite(this.coordLat) || !Number.isFinite(this.coordLon)) {
+    if (!this.coordsValid() || this.coordLat === null || this.coordLon === null) {
       return;
     }
     const label = this.coordLabel.trim() || `${this.coordLat.toFixed(3)}°, ${this.coordLon.toFixed(3)}°`;

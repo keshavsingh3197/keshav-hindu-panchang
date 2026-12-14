@@ -302,7 +302,7 @@ const STORAGE_KEY = 'panchang.accordions.v1';
     .tab-btn { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; border-radius: 8px; padding: 0.4rem 0.85rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
     .tab-btn.active { background: #ea580c; color: #ffffff; border-color: #ea580c; }
 
-    .period-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.6rem; }
+    .period-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 0.6rem; }
     .period-pill {
       padding: 0.65rem 0.75rem; border-radius: 9px; border: 1px solid #fed7aa; background: #fffaf5;
       display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem;
@@ -329,7 +329,7 @@ const STORAGE_KEY = 'panchang.accordions.v1';
     .tag-pill { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
     .tag-pill.ok { background: #dcfce7; border-color: #86efac; color: #166534; }
 
-    .credits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+    .credits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0.75rem; }
     .credit-box { background: #fffaf5; border: 1px solid #fed7aa; border-radius: 10px; padding: 0.85rem; }
     .cr-comp { font-size: 0.78rem; text-transform: uppercase; font-weight: 800; color: #c2410c; }
     .cr-std { font-size: 0.92rem; font-weight: 800; color: #431407; margin: 0.2rem 0; }

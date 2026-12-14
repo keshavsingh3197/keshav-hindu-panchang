@@ -25,8 +25,8 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
       <!-- Date Navigator -->
       <div class="date-strip">
-        <label>तिथि का इतिहास देखें (Select Date):</label>
-        <input type="date" [ngModel]="currentDate()" (ngModelChange)="currentDate.set($event); loadData()" class="f-date" />
+        <label for="itihaas-date">तिथि का इतिहास देखें (Select Date):</label>
+        <input type="date" [ngModel]="currentDate()" (ngModelChange)="currentDate.set($event); loadData()" id="itihaas-date" class="f-date" />
         @if (studioPortalUrl(); as studioUrl) {
           <a [href]="studioUrl + '/automation?source=AajKaItihaas&date=' + currentDate()" target="_blank" rel="noopener" class="btn-studio-handoff">
             ⚡ Auto-Post History Reel in Studio →
@@ -66,12 +66,13 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               : '📜 सांस्कृतिक एवं ऐतिहासिक धरोहर संग्रह (' + filteredIncidents().length + ')' }}
           </h2>
           @if (categories().length > 1) {
-            <div class="cat-pills">
+            <div class="cat-pills" role="group" aria-label="Category">
               @for (cat of categories(); track cat) {
                 <button
                   type="button"
                   class="cat-pill"
                   [class.active]="selectedCategory() === cat"
+                  [attr.aria-pressed]="selectedCategory() === cat"
                   (click)="selectedCategory.set(cat)">
                   {{ cat }}
                 </button>
@@ -83,7 +84,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         @if (loadingIncidents()) {
           <app-loading-state variant="rows" [count]="4" label="आज का इतिहास लोड हो रहा है… / Loading historical events…" />
         } @else if (filteredIncidents().length === 0) {
-          <div class="empty-history">{{ locale.t('panchang.itihaas.empty') }}</div>
+          <div class="empty-history" role="status">{{ locale.t('panchang.itihaas.empty') }}</div>
         } @else {
           <div class="timeline-list">
             @for (inc of filteredIncidents(); track inc.id) {

@@ -52,14 +52,14 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
             <button
               type="button"
               class="mode-btn"
-              [class.active]="lookupMode() === 'name'"
+              [class.active]="lookupMode() === 'name'" [attr.aria-pressed]="lookupMode() === 'name'"
               (click)="lookupMode.set('name')">
               🔤 {{ isHi() ? 'नाम से पहचानें' : 'By Name' }}
             </button>
             <button
               type="button"
               class="mode-btn"
-              [class.active]="lookupMode() === 'birth'"
+              [class.active]="lookupMode() === 'birth'" [attr.aria-pressed]="lookupMode() === 'birth'"
               (click)="lookupMode.set('birth')">
               🎂 {{ isHi() ? 'जन्म तिथि से' : 'By Birth Date' }}
             </button>
@@ -69,7 +69,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
         @if (lookupMode() === 'name') {
           <div class="search-bar-box">
             <div class="name-input-wrap">
-              <span class="search-ico">🔍</span>
+              <span class="search-ico" aria-hidden="true">🔍</span>
               <input
                 type="text"
                 class="name-input"
@@ -78,7 +78,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
                 [placeholder]="isHi() ? 'अपना नाम लिखें (जैसे: केशव, राहुल, प्रिया, Keshav, Aarav...)' : 'Enter your name (e.g. Keshav, Aarav, Rahul, Priya, केशव...)'"
                 aria-label="Enter name to detect Rashi" />
               @if (nameQuery()) {
-                <button type="button" class="btn-clear" (click)="clearName()" title="Clear">✕</button>
+                <button type="button" class="btn-clear" (click)="clearName()" title="Clear" aria-label="Clear">✕</button>
               }
             </div>
             <div class="quick-names">
@@ -149,7 +149,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       <section class="date-strip">
         <div class="date-controls">
           <button type="button" class="btn-nav" (click)="changeDay(-1)">‹ {{ isHi() ? 'पिछला' : 'Prev' }}</button>
-          <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event); loadDashboard()" class="date-picker" />
+          <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event); loadDashboard()" class="date-picker" [attr.aria-label]="isHi() ? 'तिथि चुनें' : 'Select date'" />
           <button type="button" class="btn-today" (click)="today()">{{ isHi() ? 'आज' : 'Today' }}</button>
           <button type="button" class="btn-nav" (click)="changeDay(1)">{{ isHi() ? 'अगला' : 'Next' }} ›</button>
         </div>
@@ -175,7 +175,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
             <button
               type="button"
               class="rashi-tile"
-              [class.active]="item.key === activeRashi().key"
+              [class.active]="item.key === activeRashi().key" [attr.aria-pressed]="item.key === activeRashi().key"
               (click)="selectRashi(item.key)">
               <div class="tile-top">
                 <span class="tile-sym">{{ item.symbol }}</span>
@@ -346,6 +346,11 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       padding: 0.35rem 0.75rem;
       gap: 0.5rem;
       box-shadow: 0 4px 12px rgba(234, 88, 12, 0.08);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .name-input-wrap:focus-within {
+      border-color: #ea580c;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.22);
     }
     .search-ico { font-size: 1.1rem; }
     .name-input {
