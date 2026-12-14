@@ -41,13 +41,18 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               🌕 पूर्णिमा / अमावस्या
             </button>
           </div>
-          <input
-            type="search"
-            class="search-input"
-            [ngModel]="searchTerm()"
-            (ngModelChange)="searchTerm.set($event)"
-            placeholder="खोजें (जैसे Ekadashi, Shivratri, Tithi)..."
-            aria-label="Search festivals" />
+          <label class="search-wrap">
+            <span class="visually-hidden">{{ locale.t('panchang.festivals.searchLabel') }}</span>
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              class="search-input"
+              [ngModel]="searchTerm()"
+              (ngModelChange)="searchTerm.set($event)"
+              (keydown.escape)="searchTerm.set('')"
+              maxlength="80"
+              placeholder="खोजें (जैसे Ekadashi, Shivratri, Tithi)..." />
+          </label>
           @if (studioPortalUrl(); as studioUrl) {
             <a [href]="studioUrl + '/automation?source=HinduFestival'" target="_blank" rel="noopener" class="btn-studio-handoff">
               ⚡ Auto-Post Festival Reel in Studio →
@@ -57,17 +62,37 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       </div>
 
       <!-- Festivals Grid -->
+      <p class="result-count" aria-live="polite" aria-atomic="true">
+        @if (!loadingFestivals() && festivals().length > 0) {
+          {{ filteredFestivals().length }} / {{ festivals().length }} {{ locale.t('panchang.festivals.resultCount') }}
+        }
+      </p>
+
       @if (loadingFestivals()) {
         <app-loading-state variant="cards" [count]="6" label="आगामी व्रत एवं त्यौहार लोड हो रहे हैं… / Loading festivals & vrat dates…" />
+      } @else if (festivals().length === 0) {
+        <div class="empty-box" role="status">
+          <span class="empty-ico" aria-hidden="true">🪔</span>
+          <p>{{ locale.t('panchang.festivals.emptyAll') }}</p>
+          <button type="button" class="btn-empty-action" (click)="loadFestivals()">
+            <span aria-hidden="true">🔄</span> {{ locale.t('panchang.common.retry') }}
+          </button>
+        </div>
       } @else if (filteredFestivals().length === 0) {
-        <div class="empty-box" role="status">कोई व्रत या त्यौहार इस फ़िल्टर से मेल नहीं खाता।</div>
+        <div class="empty-box" role="status">
+          <span class="empty-ico" aria-hidden="true">🔍</span>
+          <p>{{ locale.t('panchang.festivals.emptyFilter') }}</p>
+          <button type="button" class="btn-empty-action" (click)="clearFilters()">
+            {{ locale.t('panchang.common.clearFilters') }}
+          </button>
+        </div>
       } @else {
         <section class="festivals-grid">
           @for (fest of filteredFestivals(); track fest.id) {
             <article class="fest-card" [class.major-card]="fest.isMajorFestival">
               <div class="fest-header">
                 <span class="tithi-tag">{{ fest.monthVedic }} • {{ fest.tithi }}</span>
-                <span class="countdown-badge" [class.today-badge]="countdownText(fest.date) === 'आज (Today)'">
+                <span class="countdown-badge" [class.today-badge]="daysUntil(fest.date) === 0" [class.past-badge]="(daysUntil(fest.date) ?? 0) < 0">
                   {{ countdownText(fest.date) }}
                 </span>
               </div>
@@ -77,7 +102,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   <h2>{{ fest.nameHindi }}</h2>
                   <span class="eng-title">({{ fest.nameEnglish }})</span>
                 </div>
-                <span class="fest-date">{{ formatCalendarDate(fest.date) }}</span>
+                <time class="fest-date" [attr.datetime]="(fest.date || '').slice(0, 10)">{{ formatCalendarDate(fest.date) }}</time>
               </div>
 
               <p class="fest-desc">{{ fest.description }}</p>
@@ -185,6 +210,27 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       background: #ffffff;
     }
 
+    .search-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex: 0 1 300px;
+      min-width: min(240px, 100%);
+    }
+    .search-ico {
+      position: absolute;
+      left: 0.75rem;
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+    .search-wrap .search-input { width: 100%; padding-left: 2.1rem; min-width: 0; }
+    .result-count {
+      margin: -1rem 0 0;
+      min-height: 1.2em;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
     .empty-box {
       background: #fffaf5;
       border: 1px dashed #fdba74;
@@ -193,6 +239,38 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       text-align: center;
       color: #9a3412;
       font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .empty-box p { margin: 0; max-width: 520px; }
+    .empty-ico { font-size: 2rem; line-height: 1; }
+    .btn-empty-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 1.1rem;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .btn-empty-action:hover { background: var(--primary-hover); }
+    .past-badge { opacity: 0.7; text-decoration: line-through; }
+    @media (max-width: 600px) {
+      .festivals-page { padding: 1rem 0.75rem 2.5rem; gap: 1.25rem; }
+      .header-box h1 { font-size: 1.5rem; }
+      .header-box p { font-size: 0.92rem; }
+      .filter-toolbar { flex-direction: column; align-items: stretch; }
+      .pill-group { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 0.25rem; }
+      .f-pill { flex: none; scroll-snap-align: start; }
+      .search-wrap { flex-basis: auto; }
+      .btn-studio-handoff { text-align: center; white-space: normal; }
+      .fest-card { padding: 1.1rem; }
+      .fest-title-row { flex-direction: column; gap: 0.25rem; }
+      .affiliate-samagri-section { padding: 1.1rem; }
     }
 
     .festivals-grid {
@@ -362,14 +440,33 @@ export class FestivalsComponent implements OnInit {
 
   ngOnInit(): void {
     this.ecosystem.load();
-    this.loadingFestivals.set(true);
-    this.panchangService.getUpcomingFestivals()
-      .pipe(finalize(() => this.loadingFestivals.set(false)))
-      .subscribe(f => this.festivals.set(f));
+    this.loadFestivals();
     this.loadingKits.set(true);
     this.panchangService.getDevotionalKits()
       .pipe(finalize(() => this.loadingKits.set(false)))
       .subscribe(k => this.kits.set(k));
+  }
+
+  loadFestivals(): void {
+    this.loadingFestivals.set(true);
+    this.panchangService.getUpcomingFestivals()
+      .pipe(finalize(() => this.loadingFestivals.set(false)))
+      .subscribe(f => this.festivals.set(f));
+  }
+
+  clearFilters(): void {
+    this.filterMode.set('all');
+    this.searchTerm.set('');
+  }
+
+  /** Whole days from today to the given ISO date (negative = past), or null if unparseable. */
+  daysUntil(dateIso: string): number | null {
+    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateIso ?? '').slice(0, 10));
+    if (!parts) return null;
+    const now = new Date();
+    const t0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const t1 = Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    return Math.round((t1 - t0) / 86400000);
   }
 
   isInternalRoute(url: string): boolean {
@@ -386,15 +483,8 @@ export class FestivalsComponent implements OnInit {
   }
 
   countdownText(dateIso: string): string {
-    if (!dateIso) return 'Upcoming';
-    const key = dateIso.slice(0, 10);
-    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-    if (!parts) return 'Upcoming';
-
-    const now = new Date();
-    const t0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const t1 = Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
-    const diffDays = Math.round((t1 - t0) / 86400000);
+    const diffDays = this.daysUntil(dateIso);
+    if (diffDays === null) return 'Upcoming';
     if (diffDays === 0) return 'आज (Today)';
     if (diffDays === 1) return 'कल (Tomorrow)';
     if (diffDays > 1) return `${diffDays} दिन शेष`;

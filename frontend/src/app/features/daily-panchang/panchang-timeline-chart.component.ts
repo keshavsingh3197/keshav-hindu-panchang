@@ -16,13 +16,13 @@ import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './pan
             Visual timeline from today’s Sunrise ({{ fmtTime(timeline().dayStartMinutes) }}) through Sunset ({{ fmtTime(timeline().sunsetMinutes) }}) to next Sunrise ({{ fmtTime(timeline().dayEndMinutes) }})
           </p>
         </div>
-        <button type="button" class="btn-chart-toggle" (click)="toggleVisibility.emit()">
+        <button type="button" class="btn-chart-toggle" [attr.aria-expanded]="visible()" [attr.aria-controls]="visible() ? 'panchang-timeline-shell' : null" (click)="toggleVisibility.emit()">
           {{ visible() ? 'Hide Chart ▲' : 'Show Chart ▼' }}
         </button>
       </div>
 
       @if (visible()) {
-        <div class="chart-shell">
+        <div class="chart-shell" id="panchang-timeline-shell">
           <!-- Solar & Lunar Sky Horizon Header -->
           <div class="sky-header">
             <div class="track-label">Day / Night</div>
@@ -44,8 +44,8 @@ import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './pan
 
           <!-- 5 Timeline Tracks -->
           @for (row of trackRows(); track row.title) {
-            <div class="timeline-row">
-              <div class="track-label">{{ row.title }}</div>
+            <div class="timeline-row" role="group" [attr.aria-label]="row.title">
+              <div class="track-label" aria-hidden="true">{{ row.title }}</div>
               <div class="track-lane">
                 <div class="sunset-line" [style.left.%]="sunsetPercent()"></div>
                 @for (seg of row.segments; track seg.label + seg.startPercent) {
@@ -59,7 +59,9 @@ import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './pan
                     [style.left.%]="seg.startPercent"
                     [style.width.%]="seg.widthPercent"
                     [title]="seg.label + ': ' + fmtRange(seg.startMinutes, seg.endMinutes)"
+                    [attr.aria-label]="seg.category + ' · ' + seg.label + ': ' + fmtRange(seg.startMinutes, seg.endMinutes)"
                     (mouseenter)="hovered.set(seg)"
+                    (focus)="hovered.set(seg)"
                     (click)="hovered.set(seg)">
                     <span class="seg-text">{{ seg.label }}</span>
                   </button>
@@ -214,6 +216,11 @@ import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './pan
       overflow: hidden;
       transition: transform 0.12s ease, box-shadow 0.12s ease;
       z-index: 2;
+    }
+    .seg-block:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+      z-index: 5;
     }
     .seg-block:hover, .seg-block.selected {
       transform: translateY(-1px);
