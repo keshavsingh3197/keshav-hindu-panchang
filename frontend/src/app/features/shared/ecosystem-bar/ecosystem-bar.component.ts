@@ -17,8 +17,9 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
                [attr.rel]="site.key === 'panchang' ? null : 'noopener'"
                class="eco-link"
                [class.active]="site.key === 'panchang'"
+               [attr.aria-current]="site.key === 'panchang' ? 'page' : null"
                [class.admin-pill]="site.key === 'admin'">
-              <span>{{ site.icon || '🌐' }}</span>
+              <span aria-hidden="true">{{ site.icon || '🌐' }}</span>
               <span>{{ site.name }}</span>
             </a>
           }
@@ -28,7 +29,7 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
                rel="noopener"
                class="eco-link channel-pill"
                [title]="ch.tagline || ch.name">
-              <span>📺</span>
+              <span aria-hidden="true">📺</span>
               <span>{{ ch.handle || ch.name }}</span>
             </a>
           }
@@ -80,6 +81,10 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
       gap: 0.3rem;
       white-space: nowrap;
       border: 1px solid transparent;
+    }
+    .eco-link:focus-visible {
+      outline: 2px solid #fdba74;
+      outline-offset: 1px;
     }
     .eco-link:hover {
       background: #7c2d12;

@@ -80,23 +80,23 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
         }
 
         <!-- Tab Navigation -->
-        <nav class="tab-bar">
-          <button [class.active]="activeTab() === 'videos'" (click)="activeTab.set('videos')">
+        <nav class="tab-bar" aria-label="Admin sections">
+          <button type="button" [class.active]="activeTab() === 'videos'" [attr.aria-pressed]="activeTab() === 'videos'" (click)="activeTab.set('videos')">
             🎥 Videos ({{ videos().length }})
           </button>
-          <button [class.active]="activeTab() === 'festivals'" (click)="activeTab.set('festivals')">
+          <button type="button" [class.active]="activeTab() === 'festivals'" [attr.aria-pressed]="activeTab() === 'festivals'" (click)="activeTab.set('festivals')">
             🪔 Festivals ({{ festivals().length }}) &amp; Kit ({{ kits().length }})
           </button>
-          <button [class.active]="activeTab() === 'history'" (click)="activeTab.set('history')">
+          <button type="button" [class.active]="activeTab() === 'history'" [attr.aria-pressed]="activeTab() === 'history'" (click)="activeTab.set('history')">
             📜 Itihaas ({{ incidents().length }}) &amp; Kathas ({{ kathas().length }})
           </button>
-          <button [class.active]="activeTab() === 'sutras'" (click)="activeTab.set('sutras')">
+          <button type="button" [class.active]="activeTab() === 'sutras'" [attr.aria-pressed]="activeTab() === 'sutras'" (click)="activeTab.set('sutras')">
             🕉️ Sutras &amp; Overrides
           </button>
-          <button [class.active]="activeTab() === 'cities'" (click)="activeTab.set('cities')">
+          <button type="button" [class.active]="activeTab() === 'cities'" [attr.aria-pressed]="activeTab() === 'cities'" (click)="activeTab.set('cities')">
             📍 Cities ({{ cities().length }})
           </button>
-          <button [class.active]="activeTab() === 'site'" (click)="openSiteTab()">
+          <button type="button" [class.active]="activeTab() === 'site'" [attr.aria-pressed]="activeTab() === 'site'" (click)="openSiteTab()">
             ⚙️ Site &amp; Global Config
           </button>
         </nav>
@@ -106,24 +106,24 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
           <section class="panel">
             <h2>{{ videoForm.id ? 'Edit Video' : 'Publish Spiritual / Rashifal Video' }}</h2>
             <div class="form-grid">
-              <div class="field field-wide"><label>Video Title</label><input [(ngModel)]="videoForm.title" placeholder="आज का दैनिक पंचांग एवं राशिफल" /></div>
-              <div class="field"><label>YouTube URL</label><input [(ngModel)]="videoForm.youTubeUrl" placeholder="https://www.youtube.com/watch?v=..." /></div>
-              <div class="field"><label>YouTube Video ID (auto if blank)</label><input [(ngModel)]="videoForm.youTubeVideoId" /></div>
+              <div class="field field-wide"><label>Video Title</label><input aria-label="Video Title" [(ngModel)]="videoForm.title" placeholder="आज का दैनिक पंचांग एवं राशिफल" /></div>
+              <div class="field"><label>YouTube URL</label><input aria-label="YouTube URL" [(ngModel)]="videoForm.youTubeUrl" placeholder="https://www.youtube.com/watch?v=..." /></div>
+              <div class="field"><label>YouTube Video ID (auto if blank)</label><input aria-label="YouTube Video ID (auto if blank)" [(ngModel)]="videoForm.youTubeVideoId" /></div>
               <div class="field">
                 <label>Category</label>
-                <select [(ngModel)]="videoForm.category">
+                <select aria-label="Category" [(ngModel)]="videoForm.category">
                   @for (cat of siteForm.videoCategories; track cat) {
                     <option [value]="cat">{{ cat }}</option>
                   }
                 </select>
               </div>
-              <div class="field"><label>Duration (mm:ss)</label><input [(ngModel)]="videoForm.durationMinutes" placeholder="14:20" /></div>
-              <div class="field"><label>Channel Name</label><input [(ngModel)]="videoForm.channelName" /></div>
-              <div class="field"><label>Channel URL</label><input [(ngModel)]="videoForm.channelUrl" /></div>
+              <div class="field"><label>Duration (mm:ss)</label><input aria-label="Duration (mm:ss)" [(ngModel)]="videoForm.durationMinutes" placeholder="14:20" /></div>
+              <div class="field"><label>Channel Name</label><input aria-label="Channel Name" [(ngModel)]="videoForm.channelName" /></div>
+              <div class="field"><label>Channel URL</label><input aria-label="Channel URL" [(ngModel)]="videoForm.channelUrl" /></div>
               <div class="field checkbox-field">
                 <label><input type="checkbox" [(ngModel)]="videoForm.isFeaturedDailyVideo" /> Feature as Today's Primary Broadcast</label>
               </div>
-              <div class="field field-wide"><label>Description</label><textarea rows="2" [(ngModel)]="videoForm.description"></textarea></div>
+              <div class="field field-wide"><label>Description</label><textarea aria-label="Description" rows="2" [(ngModel)]="videoForm.description"></textarea></div>
             </div>
             <div class="sync-panel">
               <div class="sync-header">
@@ -167,7 +167,7 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
                 </div>
                 <div class="field">
                   <label>Central Config API URL</label>
-                  <input [(ngModel)]="centralUrlInput" placeholder="https://id.keshavsingh.in/api/config" />
+                  <input aria-label="Central Config API URL" [(ngModel)]="centralUrlInput" placeholder="https://id.keshavsingh.in/api/config" />
                 </div>
                 <div class="field checkbox-field">
                   <label><input type="checkbox" [(ngModel)]="autoSyncOnStartup" /> Auto-sync on Backend Startup</label>
@@ -213,15 +213,15 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
           <section class="panel">
             <h2>{{ festivalForm.id ? 'Edit Festival' : 'Add Upcoming Festival / Vrat' }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Hindi Name</label><input [(ngModel)]="festivalForm.nameHindi" placeholder="देवउठनी एकादशी" /></div>
-              <div class="field"><label>English Name</label><input [(ngModel)]="festivalForm.nameEnglish" placeholder="Devutthana Ekadashi" /></div>
-              <div class="field"><label>Date</label><input type="date" [(ngModel)]="festivalDateInput" /></div>
-              <div class="field"><label>Vedic Month</label><input [(ngModel)]="festivalForm.monthVedic" placeholder="Kartika" /></div>
-              <div class="field"><label>Tithi</label><input [(ngModel)]="festivalForm.tithi" placeholder="Shukla Ekadashi" /></div>
+              <div class="field"><label>Hindi Name</label><input aria-label="Hindi Name" [(ngModel)]="festivalForm.nameHindi" placeholder="देवउठनी एकादशी" /></div>
+              <div class="field"><label>English Name</label><input aria-label="English Name" [(ngModel)]="festivalForm.nameEnglish" placeholder="Devutthana Ekadashi" /></div>
+              <div class="field"><label>Date</label><input aria-label="Date" type="date" [(ngModel)]="festivalDateInput" /></div>
+              <div class="field"><label>Vedic Month</label><input aria-label="Vedic Month" [(ngModel)]="festivalForm.monthVedic" placeholder="Kartika" /></div>
+              <div class="field"><label>Tithi</label><input aria-label="Tithi" [(ngModel)]="festivalForm.tithi" placeholder="Shukla Ekadashi" /></div>
               <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="festivalForm.isMajorFestival" /> Major Festival</label></div>
-              <div class="field field-wide"><label>Description</label><textarea rows="2" [(ngModel)]="festivalForm.description"></textarea></div>
-              <div class="field field-wide"><label>Rituals &amp; Puja Vidhi</label><textarea rows="2" [(ngModel)]="festivalForm.ritualsAndPujaVidhi"></textarea></div>
-              <div class="field field-wide"><label>Fasting Rules</label><input [(ngModel)]="festivalForm.fastingRules" /></div>
+              <div class="field field-wide"><label>Description</label><textarea aria-label="Description" rows="2" [(ngModel)]="festivalForm.description"></textarea></div>
+              <div class="field field-wide"><label>Rituals &amp; Puja Vidhi</label><textarea aria-label="Rituals &amp; Puja Vidhi" rows="2" [(ngModel)]="festivalForm.ritualsAndPujaVidhi"></textarea></div>
+              <div class="field field-wide"><label>Fasting Rules</label><input aria-label="Fasting Rules" [(ngModel)]="festivalForm.fastingRules" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveFestival()" class="btn-primary">💾 Save Festival</button>
@@ -250,13 +250,13 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
             <hr class="divider" />
             <h2>{{ kitForm.id ? 'Edit Devotional Kit Item' : 'Add Devotional Samagri Kit Item' }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Icon</label><input [(ngModel)]="kitForm.icon" placeholder="🪔" /></div>
-              <div class="field"><label>Title</label><input [(ngModel)]="kitForm.title" /></div>
-              <div class="field"><label>Button Label</label><input [(ngModel)]="kitForm.actionLabel" /></div>
-              <div class="field"><label>External / Destination URL</label><input [(ngModel)]="kitForm.externalUrl" /></div>
-              <div class="field"><label>Sort Order</label><input type="number" [(ngModel)]="kitForm.sortOrder" /></div>
+              <div class="field"><label>Icon</label><input aria-label="Icon" [(ngModel)]="kitForm.icon" placeholder="🪔" /></div>
+              <div class="field"><label>Title</label><input aria-label="Title" [(ngModel)]="kitForm.title" /></div>
+              <div class="field"><label>Button Label</label><input aria-label="Button Label" [(ngModel)]="kitForm.actionLabel" /></div>
+              <div class="field"><label>External / Destination URL</label><input aria-label="External / Destination URL" [(ngModel)]="kitForm.externalUrl" /></div>
+              <div class="field"><label>Sort Order</label><input aria-label="Sort Order" type="number" [(ngModel)]="kitForm.sortOrder" /></div>
               <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="kitForm.isActive" /> Active</label></div>
-              <div class="field field-wide"><label>Description</label><input [(ngModel)]="kitForm.description" /></div>
+              <div class="field field-wide"><label>Description</label><input aria-label="Description" [(ngModel)]="kitForm.description" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveKit()" class="btn-primary">💾 Save Kit Item</button>
@@ -289,12 +289,12 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
           <section class="panel">
             <h2>{{ incidentForm.id ? 'Edit Historical Incident' : 'Add Historical Incident (Aaj Ka Itihaas)' }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Date Key (MM-dd)</label><input [(ngModel)]="incidentForm.dateKey" placeholder="11-13" /></div>
-              <div class="field"><label>Year</label><input type="number" [(ngModel)]="incidentForm.year" /></div>
-              <div class="field"><label>Category</label><input [(ngModel)]="incidentForm.category" placeholder="Indian History" /></div>
-              <div class="field"><label>Title</label><input [(ngModel)]="incidentForm.title" /></div>
-              <div class="field field-wide"><label>Description</label><textarea rows="2" [(ngModel)]="incidentForm.description"></textarea></div>
-              <div class="field field-wide"><label>Cultural Significance</label><input [(ngModel)]="incidentForm.culturalSignificance" /></div>
+              <div class="field"><label>Date Key (MM-dd)</label><input aria-label="Date Key (MM-dd)" [(ngModel)]="incidentForm.dateKey" placeholder="11-13" /></div>
+              <div class="field"><label>Year</label><input aria-label="Year" type="number" [(ngModel)]="incidentForm.year" /></div>
+              <div class="field"><label>Category</label><input aria-label="Category" [(ngModel)]="incidentForm.category" placeholder="Indian History" /></div>
+              <div class="field"><label>Title</label><input aria-label="Title" [(ngModel)]="incidentForm.title" /></div>
+              <div class="field field-wide"><label>Description</label><textarea aria-label="Description" rows="2" [(ngModel)]="incidentForm.description"></textarea></div>
+              <div class="field field-wide"><label>Cultural Significance</label><input aria-label="Cultural Significance" [(ngModel)]="incidentForm.culturalSignificance" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveIncident()" class="btn-primary">💾 Save Incident</button>
@@ -323,11 +323,11 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
             <hr class="divider" />
             <h2>{{ kathaForm.id ? 'Edit Daily Katha' : 'Add Daily Pauranik Katha' }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Title</label><input [(ngModel)]="kathaForm.title" /></div>
-              <div class="field"><label>Deity / Sage</label><input [(ngModel)]="kathaForm.deityOrSage" /></div>
-              <div class="field field-wide"><label>Story Summary</label><textarea rows="2" [(ngModel)]="kathaForm.storySummary"></textarea></div>
-              <div class="field"><label>Moral Teaching</label><input [(ngModel)]="kathaForm.moralTeaching" /></div>
-              <div class="field"><label>Sanskrit Mantra</label><input [(ngModel)]="kathaForm.sanskritMantra" /></div>
+              <div class="field"><label>Title</label><input aria-label="Title" [(ngModel)]="kathaForm.title" /></div>
+              <div class="field"><label>Deity / Sage</label><input aria-label="Deity / Sage" [(ngModel)]="kathaForm.deityOrSage" /></div>
+              <div class="field field-wide"><label>Story Summary</label><textarea aria-label="Story Summary" rows="2" [(ngModel)]="kathaForm.storySummary"></textarea></div>
+              <div class="field"><label>Moral Teaching</label><input aria-label="Moral Teaching" [(ngModel)]="kathaForm.moralTeaching" /></div>
+              <div class="field"><label>Sanskrit Mantra</label><input aria-label="Sanskrit Mantra" [(ngModel)]="kathaForm.sanskritMantra" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveKatha()" class="btn-primary">💾 Save Katha</button>
@@ -359,9 +359,9 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
           <section class="panel">
             <h2>{{ sutraForm.id ? 'Edit Sanskrit Sutra' : 'Add Daily Sanskrit Sutra' }}</h2>
             <div class="form-grid">
-              <div class="field field-wide"><label>Sanskrit Shloka</label><input [(ngModel)]="sutraForm.sanskritText" /></div>
-              <div class="field field-wide"><label>English Meaning</label><input [(ngModel)]="sutraForm.englishMeaning" /></div>
-              <div class="field"><label>Source Scripture</label><input [(ngModel)]="sutraForm.source" placeholder="Bhagavad Gita" /></div>
+              <div class="field field-wide"><label>Sanskrit Shloka</label><input aria-label="Sanskrit Shloka" [(ngModel)]="sutraForm.sanskritText" /></div>
+              <div class="field field-wide"><label>English Meaning</label><input aria-label="English Meaning" [(ngModel)]="sutraForm.englishMeaning" /></div>
+              <div class="field"><label>Source Scripture</label><input aria-label="Source Scripture" [(ngModel)]="sutraForm.source" placeholder="Bhagavad Gita" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveSutra()" class="btn-primary">💾 Save Sutra</button>
@@ -389,11 +389,11 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
             <hr class="divider" />
             <h2>Per-Date Panchang Overrides (Custom Vrat, Tithi, Nakshatra or Sutra)</h2>
             <div class="form-grid">
-              <div class="field"><label>Date (yyyy-MM-dd)</label><input type="date" [(ngModel)]="overrideForm.dateKey" /></div>
-              <div class="field"><label>Custom Tithi (optional)</label><input [(ngModel)]="overrideForm.customTithi" /></div>
-              <div class="field"><label>Custom Nakshatra (optional)</label><input [(ngModel)]="overrideForm.customNakshatra" /></div>
-              <div class="field"><label>Special Vrat / Event Note</label><input [(ngModel)]="overrideForm.specialVratOrEvent" /></div>
-              <div class="field field-wide"><label>Custom Sutra (optional)</label><input [(ngModel)]="overrideForm.customSutra" /></div>
+              <div class="field"><label>Date (yyyy-MM-dd)</label><input aria-label="Date (yyyy-MM-dd)" type="date" [(ngModel)]="overrideForm.dateKey" /></div>
+              <div class="field"><label>Custom Tithi (optional)</label><input aria-label="Custom Tithi (optional)" [(ngModel)]="overrideForm.customTithi" /></div>
+              <div class="field"><label>Custom Nakshatra (optional)</label><input aria-label="Custom Nakshatra (optional)" [(ngModel)]="overrideForm.customNakshatra" /></div>
+              <div class="field"><label>Special Vrat / Event Note</label><input aria-label="Special Vrat / Event Note" [(ngModel)]="overrideForm.specialVratOrEvent" /></div>
+              <div class="field field-wide"><label>Custom Sutra (optional)</label><input aria-label="Custom Sutra (optional)" [(ngModel)]="overrideForm.customSutra" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveOverride()" class="btn-primary">💾 Save Date Override</button>
@@ -425,12 +425,12 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
           <section class="panel">
             <h2>{{ cityForm.id ? 'Edit Panchang City' : 'Add City for Solar Muhurat Calculation' }}</h2>
             <div class="form-grid">
-              <div class="field"><label>City Key Name</label><input [(ngModel)]="cityForm.name" placeholder="Ujjain, India" /></div>
-              <div class="field"><label>Display Label (Hindi/English)</label><input [(ngModel)]="cityForm.labelHindi" placeholder="उज्जैन (Ujjain)" /></div>
-              <div class="field"><label>Country</label><input [(ngModel)]="cityForm.country" placeholder="India" /></div>
-              <div class="field"><label>Latitude</label><input type="number" step="0.0001" [(ngModel)]="cityForm.latitude" /></div>
-              <div class="field"><label>Longitude</label><input type="number" step="0.0001" [(ngModel)]="cityForm.longitude" /></div>
-              <div class="field"><label>Timezone Offset (hrs)</label><input type="number" step="0.5" [(ngModel)]="cityForm.timezoneOffsetHours" /></div>
+              <div class="field"><label>City Key Name</label><input aria-label="City Key Name" [(ngModel)]="cityForm.name" placeholder="Ujjain, India" /></div>
+              <div class="field"><label>Display Label (Hindi/English)</label><input aria-label="Display Label (Hindi/English)" [(ngModel)]="cityForm.labelHindi" placeholder="उज्जैन (Ujjain)" /></div>
+              <div class="field"><label>Country</label><input aria-label="Country" [(ngModel)]="cityForm.country" placeholder="India" /></div>
+              <div class="field"><label>Latitude</label><input aria-label="Latitude" type="number" step="0.0001" [(ngModel)]="cityForm.latitude" /></div>
+              <div class="field"><label>Longitude</label><input aria-label="Longitude" type="number" step="0.0001" [(ngModel)]="cityForm.longitude" /></div>
+              <div class="field"><label>Timezone Offset (hrs)</label><input aria-label="Timezone Offset (hrs)" type="number" step="0.5" [(ngModel)]="cityForm.timezoneOffsetHours" /></div>
               <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="cityForm.isActive" /> Active in Dropdown</label></div>
             </div>
             <div class="btn-row">
@@ -465,13 +465,13 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
           <section class="panel">
             <h2>Panchang App Configuration</h2>
             <div class="form-grid">
-              <div class="field"><label>Site Title (Hindi)</label><input [(ngModel)]="siteForm.siteNameHindi" /></div>
-              <div class="field"><label>Site Subtitle</label><input [(ngModel)]="siteForm.siteSubtitle" /></div>
-              <div class="field"><label>Default City</label><input [(ngModel)]="siteForm.defaultCityName" /></div>
-              <div class="field"><label>Broadcast Channel Name</label><input [(ngModel)]="siteForm.broadcastChannelName" /></div>
-              <div class="field"><label>Broadcast YouTube URL</label><input [(ngModel)]="siteForm.broadcastChannelUrl" /></div>
-              <div class="field field-wide"><label>Video Categories (comma separated)</label><input [(ngModel)]="categoriesCsv" /></div>
-              <div class="field field-wide"><label>Daily Broadcast Banner</label><textarea rows="2" [(ngModel)]="siteForm.dailyBroadcastBanner"></textarea></div>
+              <div class="field"><label>Site Title (Hindi)</label><input aria-label="Site Title (Hindi)" [(ngModel)]="siteForm.siteNameHindi" /></div>
+              <div class="field"><label>Site Subtitle</label><input aria-label="Site Subtitle" [(ngModel)]="siteForm.siteSubtitle" /></div>
+              <div class="field"><label>Default City</label><input aria-label="Default City" [(ngModel)]="siteForm.defaultCityName" /></div>
+              <div class="field"><label>Broadcast Channel Name</label><input aria-label="Broadcast Channel Name" [(ngModel)]="siteForm.broadcastChannelName" /></div>
+              <div class="field"><label>Broadcast YouTube URL</label><input aria-label="Broadcast YouTube URL" [(ngModel)]="siteForm.broadcastChannelUrl" /></div>
+              <div class="field field-wide"><label>Video Categories (comma separated)</label><input aria-label="Video Categories (comma separated)" [(ngModel)]="categoriesCsv" /></div>
+              <div class="field field-wide"><label>Daily Broadcast Banner</label><textarea aria-label="Daily Broadcast Banner" rows="2" [(ngModel)]="siteForm.dailyBroadcastBanner"></textarea></div>
             </div>
             <div class="btn-row">
               <button (click)="saveSiteConfig()" class="btn-primary">💾 Save Panchang &amp; Ad Config</button>
@@ -503,10 +503,10 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
                   </a>
                 </div>
               </div>
-              <div class="field"><label>Ad Label</label><input [(ngModel)]="adsForm.adLabel" placeholder="Advertisement" /></div>
-              <div class="field"><label>Header Ad Slot ID</label><input [(ngModel)]="adsForm.headerAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>In-Feed Ad Slot ID</label><input [(ngModel)]="adsForm.inFeedAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>Footer Ad Slot ID</label><input [(ngModel)]="adsForm.footerAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label>Ad Label</label><input aria-label="Ad Label" [(ngModel)]="adsForm.adLabel" placeholder="Advertisement" /></div>
+              <div class="field"><label>Header Ad Slot ID</label><input aria-label="Header Ad Slot ID" [(ngModel)]="adsForm.headerAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label>In-Feed Ad Slot ID</label><input aria-label="In-Feed Ad Slot ID" [(ngModel)]="adsForm.inFeedAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label>Footer Ad Slot ID</label><input aria-label="Footer Ad Slot ID" [(ngModel)]="adsForm.footerAdSlotId" placeholder="10-digit slot ID" /></div>
 
               <div class="field field-wide">
                 <label class="chk">
@@ -514,11 +514,11 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
                   <span>Enable Fallback Sponsor Banner</span>
                 </label>
               </div>
-              <div class="field"><label>Sponsor Badge</label><input [(ngModel)]="adsForm.sponsorBadge" placeholder="Featured" /></div>
-              <div class="field"><label>Sponsor Title</label><input [(ngModel)]="adsForm.sponsorTitle" placeholder="Vedic Calendar App / Kit" /></div>
-              <div class="field field-wide"><label>Sponsor Description</label><input [(ngModel)]="adsForm.sponsorDescription" placeholder="Short promo copy..." /></div>
-              <div class="field"><label>Sponsor CTA Text</label><input [(ngModel)]="adsForm.sponsorCtaText" placeholder="Learn More" /></div>
-              <div class="field"><label>Sponsor URL (https://)</label><input [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
+              <div class="field"><label>Sponsor Badge</label><input aria-label="Sponsor Badge" [(ngModel)]="adsForm.sponsorBadge" placeholder="Featured" /></div>
+              <div class="field"><label>Sponsor Title</label><input aria-label="Sponsor Title" [(ngModel)]="adsForm.sponsorTitle" placeholder="Vedic Calendar App / Kit" /></div>
+              <div class="field field-wide"><label>Sponsor Description</label><input aria-label="Sponsor Description" [(ngModel)]="adsForm.sponsorDescription" placeholder="Short promo copy..." /></div>
+              <div class="field"><label>Sponsor CTA Text</label><input aria-label="Sponsor CTA Text" [(ngModel)]="adsForm.sponsorCtaText" placeholder="Learn More" /></div>
+              <div class="field"><label>Sponsor URL (https://)</label><input aria-label="Sponsor URL (https://)" [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveSiteConfig()" class="btn-primary">💾 Save AdSense &amp; Sponsor Config</button>
@@ -545,7 +545,7 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
               </div>
               <div class="field">
                 <label>Site Default Language</label>
-                <select [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
+                <select aria-label="Site Default Language" [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
                   <option value="hi">हिन्दी (Hindi - Default)</option>
                   <option value="en">English (en)</option>
                 </select>
@@ -627,7 +627,7 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
     .tab-bar button.active { background: #ea580c; color: #fff; border-color: #ea580c; }
     .panel { background: #fff; border: 1px solid #fed7aa; border-radius: 14px; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
     .panel h2 { margin: 0; font-size: 1.15rem; color: #7c2d12; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 0.9rem; }
     .field { display: flex; flex-direction: column; gap: 0.3rem; }
     .field-wide { grid-column: 1 / -1; }
     .field label { font-size: 0.78rem; font-weight: 700; color: #78350f; text-transform: uppercase; letter-spacing: 0.02em; }
@@ -660,7 +660,7 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
     .sync-header p { margin: 0; font-size: 0.84rem; color: #9a3412; }
     .sync-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .sync-summary-pill { background: #ecfdf5; border: 1px solid #86efac; color: #166534; border-radius: 8px; padding: 0.55rem 0.85rem; font-size: 0.84rem; font-weight: 600; }
-    .integration-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; align-items: end; border-top: 1px solid #ffedd5; padding-top: 0.85rem; }
+    .integration-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0.85rem; align-items: end; border-top: 1px solid #ffedd5; padding-top: 0.85rem; }
   `]
 })
 export class PanchangAdminComponent implements OnInit {

@@ -24,20 +24,20 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         </p>
 
         <div class="filter-toolbar">
-          <div class="pill-group">
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'all'" (click)="filterMode.set('all')">
+          <div class="pill-group" role="group" aria-label="Filter festivals">
+            <button type="button" class="f-pill" [class.active]="filterMode() === 'all'" [attr.aria-pressed]="filterMode() === 'all'" (click)="filterMode.set('all')">
               सभी पर्व ({{ festivals().length }})
             </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'major'" (click)="filterMode.set('major')">
+            <button type="button" class="f-pill" [class.active]="filterMode() === 'major'" [attr.aria-pressed]="filterMode() === 'major'" (click)="filterMode.set('major')">
               ⭐ प्रमुख त्यौहार (Major)
             </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'ekadashi'" (click)="filterMode.set('ekadashi')">
+            <button type="button" class="f-pill" [class.active]="filterMode() === 'ekadashi'" [attr.aria-pressed]="filterMode() === 'ekadashi'" (click)="filterMode.set('ekadashi')">
               🪷 एकादशी (Ekadashi)
             </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'pradosh'" (click)="filterMode.set('pradosh')">
+            <button type="button" class="f-pill" [class.active]="filterMode() === 'pradosh'" [attr.aria-pressed]="filterMode() === 'pradosh'" (click)="filterMode.set('pradosh')">
               🕉️ प्रदोष (Pradosh)
             </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'lunar'" (click)="filterMode.set('lunar')">
+            <button type="button" class="f-pill" [class.active]="filterMode() === 'lunar'" [attr.aria-pressed]="filterMode() === 'lunar'" (click)="filterMode.set('lunar')">
               🌕 पूर्णिमा / अमावस्या
             </button>
           </div>
@@ -60,7 +60,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       @if (loadingFestivals()) {
         <app-loading-state variant="cards" [count]="6" label="आगामी व्रत एवं त्यौहार लोड हो रहे हैं… / Loading festivals & vrat dates…" />
       } @else if (filteredFestivals().length === 0) {
-        <div class="empty-box">कोई व्रत या त्यौहार इस फ़िल्टर से मेल नहीं खाता।</div>
+        <div class="empty-box" role="status">कोई व्रत या त्यौहार इस फ़िल्टर से मेल नहीं खाता।</div>
       } @else {
         <section class="festivals-grid">
           @for (fest of filteredFestivals(); track fest.id) {
@@ -170,6 +170,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       cursor: pointer;
       transition: all 0.15s ease;
     }
+    .f-pill:hover:not(.active) { background: #fff7ed; border-color: #fdba74; }
     .f-pill.active {
       background: #ea580c;
       color: #ffffff;
@@ -180,7 +181,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       border: 1px solid #fdba74;
       border-radius: 999px;
       font-size: 0.88rem;
-      min-width: 240px;
+      min-width: min(240px, 100%);
       background: #ffffff;
     }
 
@@ -196,7 +197,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
     .festivals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
       gap: 1.35rem;
     }
     .fest-card {
@@ -278,7 +279,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
     .samagri-header p { margin: 0 0 1.25rem; color: #78350f; font-size: 0.95rem; }
     .samagri-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
       gap: 1.25rem;
     }
     .item-card {

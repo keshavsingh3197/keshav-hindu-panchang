@@ -23,14 +23,14 @@ import { PanchangService } from './core/services/panchang.service';
     <footer class="app-footer">
       <div class="footer-container">
         <div class="footer-col">
-          <strong>🕉️ पंचांगम् & संस्कृति — {{ creatorName() }} Network</strong>
+          <strong><span aria-hidden="true">🕉️</span> पंचांगम् & संस्कृति — {{ creatorName() }} Network</strong>
           <p>दैनिक वैदिक पंचांग, शुभ मुहूर्त, आज का इतिहास एवं सनातन ज्ञान प्रसार।</p>
         </div>
-        <div class="footer-links">
+        <nav class="footer-links" aria-label="Network sites">
           @for (site of footerSites(); track site.key) {
             <a [href]="site.url" target="_blank" rel="noopener">{{ site.name }}</a>
           }
-        </div>
+        </nav>
       </div>
       <div class="footer-bottom">
         {{ copyrightNotice() }}
@@ -85,8 +85,30 @@ import { PanchangService } from './core/services/panchang.service';
       font-size: 0.85rem;
       transition: color 0.15s;
     }
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
     .footer-links a:hover {
-      color: #f97316;
+      color: #fb923c;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .footer-links a:focus-visible {
+      outline: 2px solid #fdba74;
+      outline-offset: 2px;
+    }
+    .footer-col p {
+      line-height: 1.5;
+    }
+    @media (max-width: 640px) {
+      .app-footer { padding: 2rem 1rem 1.25rem; }
+      .footer-container {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .footer-links { gap: 0.25rem 1rem; }
     }
     .footer-bottom {
       max-width: 1300px;

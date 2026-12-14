@@ -31,7 +31,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             <button
               type="button"
               class="ch-chip"
-              [class.active]="selectedChannel() === 'All'"
+              [class.active]="selectedChannel() === 'All'" [attr.aria-pressed]="selectedChannel() === 'All'"
               (click)="selectedChannel.set('All')">
               All Channels ({{ allVideos().length }})
             </button>
@@ -39,7 +39,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               <button
                 type="button"
                 class="ch-chip"
-                [class.active]="selectedChannel() === ch.name"
+                [class.active]="selectedChannel() === ch.name" [attr.aria-pressed]="selectedChannel() === ch.name"
                 (click)="selectedChannel.set(ch.name)">
                 📺 {{ ch.name }}
               </button>
@@ -115,7 +115,8 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               class="df-btn"
               [disabled]="showAllDates()"
               (click)="shiftDate(-1)"
-              title="Previous day">
+              title="Previous day"
+              aria-label="Previous day">
               ‹ Prev
             </button>
             <input
@@ -129,13 +130,14 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               class="df-btn"
               [disabled]="showAllDates()"
               (click)="shiftDate(1)"
-              title="Next day">
+              title="Next day"
+              aria-label="Next day">
               Next ›
             </button>
             <button
               type="button"
               class="df-btn"
-              [class.active]="!showAllDates() && selectedDate() === todayDateKey()"
+              [class.active]="!showAllDates() && selectedDate() === todayDateKey()" [attr.aria-pressed]="!showAllDates() && selectedDate() === todayDateKey()"
               (click)="jumpToDate(todayDateKey())">
               Today
             </button>
@@ -144,7 +146,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           <button
             type="button"
             class="df-all-btn"
-            [class.active]="showAllDates()"
+            [class.active]="showAllDates()" [attr.aria-pressed]="showAllDates()"
             (click)="toggleAllDates()">
             {{ showAllDates() ? '✓ Showing All Dates (' + totalAllCount() + ')' : '🌐 All Videos (' + totalAllCount() + ')' }}
           </button>
@@ -157,7 +159,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               <button
                 type="button"
                 class="avail-chip"
-                [class.active]="!showAllDates() && selectedDate() === d"
+                [class.active]="!showAllDates() && selectedDate() === d" [attr.aria-pressed]="!showAllDates() && selectedDate() === d"
                 (click)="jumpToDate(d)">
                 {{ d }}
               </button>
@@ -171,7 +173,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         @for (cat of categories(); track cat) {
           <button
             type="button"
-            [class.active]="selectedCategory() === cat"
+            [class.active]="selectedCategory() === cat" [attr.aria-pressed]="selectedCategory() === cat"
             (click)="selectCategory(cat)"
             class="cat-tab">
             {{ cat }}
@@ -506,7 +508,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
     .videos-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
       gap: 1.25rem;
     }
     .video-card {
