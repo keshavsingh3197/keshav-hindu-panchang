@@ -1,70 +1,190 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { finalize } from 'rxjs';
 import { PanchangService } from '../../core/services/panchang.service';
 import { EcosystemConfigService } from '../../core/services/ecosystem-config.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { DevotionalKitItem, FestivalItem } from '../../core/models/panchang.models';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
+import { FestivalDetailComponent } from './festival-detail.component';
+import { FestivalCalendarComponent } from './festival-calendar.component';
+import {
+  Bilingual, CATEGORY_LABELS, CategoryKey, DEITY_LABELS, DeityKey, FestivalView, MONTHS,
+  REGION_LABELS, RegionKey, festivalImageAlt, matchesCategory, parseDayKey, toFestivalViews,
+} from './festival-meta';
+
+type ViewMode = 'cards' | 'calendar';
+
+interface CategoryChip { key: CategoryKey | 'all'; icon: string; label: Bilingual; }
+
+const CATEGORY_CHIPS: CategoryChip[] = [
+  { key: 'all', icon: '🪔', label: { hi: 'सभी पर्व', en: 'All' } },
+  { key: 'major', icon: '⭐', label: CATEGORY_LABELS.major },
+  { key: 'ekadashi', icon: '🪷', label: CATEGORY_LABELS.ekadashi },
+  { key: 'pradosh', icon: '🕉️', label: CATEGORY_LABELS.pradosh },
+  { key: 'lunar', icon: '🌕', label: CATEGORY_LABELS.lunar },
+  { key: 'sankranti', icon: '☀️', label: CATEGORY_LABELS.sankranti },
+];
 
 @Component({
   selector: 'app-festivals',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LoadingStateComponent],
+  imports: [CommonModule, FormsModule, RouterModule, LoadingStateComponent, FestivalDetailComponent, FestivalCalendarComponent],
   template: `
-    <div class="festivals-page">
-      <div class="header-box">
-        <span class="sub-pill">🪔 {{ locale.t('panchang.festivals.kicker') }}</span>
-        <h1>{{ locale.t('panchang.festivals.title') }}</h1>
-        <p>{{ locale.t('panchang.festivals.intro') }}</p>
-
-        <div class="filter-toolbar">
-          <div class="pill-group" role="group" [attr.aria-label]="locale.t('panchang.festivals.filterLabel')">
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'all'" [attr.aria-pressed]="filterMode() === 'all'" (click)="filterMode.set('all')">
-              {{ locale.tf('panchang.festivals.filterAll', { n: locale.formatNumber(festivals().length) }) }}
-            </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'major'" [attr.aria-pressed]="filterMode() === 'major'" (click)="filterMode.set('major')">
-              ⭐ {{ locale.t('panchang.festivals.filterMajor') }}
-            </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'ekadashi'" [attr.aria-pressed]="filterMode() === 'ekadashi'" (click)="filterMode.set('ekadashi')">
-              🪷 {{ locale.t('panchang.festivals.filterEkadashi') }}
-            </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'pradosh'" [attr.aria-pressed]="filterMode() === 'pradosh'" (click)="filterMode.set('pradosh')">
-              🕉️ {{ locale.t('panchang.festivals.filterPradosh') }}
-            </button>
-            <button type="button" class="f-pill" [class.active]="filterMode() === 'lunar'" [attr.aria-pressed]="filterMode() === 'lunar'" (click)="filterMode.set('lunar')">
-              🌕 {{ locale.t('panchang.festivals.filterLunar') }}
-            </button>
+    <div class="fx-page">
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="fx-title">
+        <img class="hero-art" src="festival-art/hero.svg" width="1200" height="420" fetchpriority="high" decoding="async"
+             [alt]="locale.t('panchang.festivals.heroArtAlt')" />
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <span class="sub-pill">🪔 {{ locale.t('panchang.festivals.kicker') }}</span>
+            <h1 id="fx-title">{{ locale.t('panchang.festivals.title') }}</h1>
+            <p>{{ locale.t('panchang.festivals.intro') }}</p>
+            @if (!loadingFestivals() && festivals().length > 0) {
+              <dl class="hero-stats">
+                <div><dt>{{ locale.t('panchang.festivals.upcoming') }}</dt><dd>{{ locale.formatNumber(stats().upcoming) }}</dd></div>
+                <div><dt>{{ locale.t('panchang.festivals.statMajor') }}</dt><dd>{{ locale.formatNumber(stats().major) }}</dd></div>
+                <div><dt>{{ locale.t('panchang.festivals.statNext30') }}</dt><dd>{{ locale.formatNumber(stats().next30) }}</dd></div>
+                <div><dt>{{ locale.t('panchang.festivals.filterEkadashi') }}</dt><dd>{{ locale.formatNumber(stats().ekadashi) }}</dd></div>
+              </dl>
+            }
           </div>
+
+          @if (nextMajor(); as nm) {
+            <aside class="next-card" [attr.aria-label]="locale.t('panchang.festivals.nextMajor')">
+              <img [src]="nm.image" [alt]="imageAlt(nm)" width="480" height="300" decoding="async" />
+              <div class="next-body">
+                <span class="next-kicker">{{ locale.t('panchang.festivals.nextMajor') }}</span>
+                <h2>{{ festivalName(nm) }}</h2>
+                <p class="next-meta">
+                  <time [attr.datetime]="nm.dayKey">{{ shortDate(nm) }}</time> · {{ locale.term(nm.tithi) }}
+                </p>
+                @if (nm.days === 0) {
+                  <p class="today-banner">🎉 {{ locale.t('panchang.festivals.todayBanner') }}</p>
+                } @else {
+                  <div class="countdown" role="timer" aria-live="off" [attr.aria-label]="countdownLabel()">
+                    @for (part of countdownParts(); track part.en) {
+                      <div class="cd-box"><strong>{{ locale.formatNumber(part.value) }}</strong><span>{{ L(part) }}</span></div>
+                    }
+                  </div>
+                }
+                <button type="button" class="btn-next" (click)="open(nm)" aria-haspopup="dialog">
+                  {{ locale.t('panchang.festivals.detailsPuja') }} →
+                </button>
+              </div>
+            </aside>
+          }
+        </div>
+      </section>
+
+      <!-- Coming up strip -->
+      @if (comingUp().length > 0) {
+        <section class="coming" aria-labelledby="fx-coming">
+          <h2 id="fx-coming" class="section-title">{{ locale.t('panchang.festivals.comingUp') }}</h2>
+          <ul class="coming-list">
+            @for (f of comingUp(); track f.id) {
+              <li>
+                <button type="button" class="coming-item" (click)="open(f)" aria-haspopup="dialog">
+                  <span class="cal-chip" aria-hidden="true">
+                    <strong>{{ dayNum(f) }}</strong><small>{{ monthShort(f) }}</small>
+                  </span>
+                  <span class="coming-text">
+                    <strong>{{ festivalName(f) }}</strong>
+                    <small>{{ relative(f) }} · {{ L(catLabel(f)) }}</small>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- Toolbar -->
+      <section class="toolbar" role="search" [attr.aria-label]="locale.t('panchang.festivals.searchAndFilter')">
+        <div class="pill-group" role="group" [attr.aria-label]="locale.t('panchang.festivals.category')">
+          @for (chip of categoryChips; track chip.key) {
+            <button type="button" class="f-pill" [class.active]="category() === chip.key" [attr.aria-pressed]="category() === chip.key"
+                    (click)="category.set(chip.key)">
+              <span aria-hidden="true">{{ chip.icon }}</span> {{ L(chip.label) }} <span class="pill-count">{{ locale.formatNumber(categoryCounts()[chip.key]) }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="filter-row">
           <label class="search-wrap">
             <span class="visually-hidden">{{ locale.t('panchang.festivals.searchLabel') }}</span>
             <span class="search-ico" aria-hidden="true">🔍</span>
-            <input
-              type="search"
-              class="search-input"
-              [ngModel]="searchTerm()"
-              (ngModelChange)="searchTerm.set($event)"
-              (keydown.escape)="searchTerm.set('')"
-              maxlength="80"
-              [placeholder]="locale.t('panchang.festivals.searchPlaceholder')" />
+            <input type="search" class="search-input" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"
+                   (keydown.escape)="searchTerm.set('')" maxlength="80"
+                   [placeholder]="locale.t('panchang.festivals.searchPlaceholder')" />
           </label>
+
+          <label class="select-wrap">
+            <span class="select-label">{{ locale.t('panchang.festivals.month') }}</span>
+            <select [ngModel]="monthFilter()" (ngModelChange)="setMonth($event)">
+              <option value="">{{ locale.t('panchang.festivals.allMonths') }}</option>
+              @for (m of monthOptions(); track m.key) {
+                <option [value]="m.key">{{ m.label }} ({{ locale.formatNumber(m.count) }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="select-wrap">
+            <span class="select-label">{{ locale.t('panchang.festivals.deity') }}</span>
+            <select [ngModel]="deityFilter()" (ngModelChange)="deityFilter.set($event)">
+              <option value="">{{ locale.t('panchang.common.all') }}</option>
+              @for (d of deityOptions(); track d.key) {
+                <option [value]="d.key">{{ L(d.label) }} ({{ locale.formatNumber(d.count) }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="select-wrap">
+            <span class="select-label">{{ locale.t('panchang.festivals.region') }}</span>
+            <select [ngModel]="regionFilter()" (ngModelChange)="regionFilter.set($event)">
+              <option value="">{{ locale.t('panchang.common.all') }}</option>
+              @for (r of regionOptions(); track r.key) {
+                <option [value]="r.key">{{ L(r.label) }} ({{ locale.formatNumber(r.count) }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" [ngModel]="showPast()" (ngModelChange)="showPast.set($event)" />
+            <span>{{ locale.t('panchang.festivals.showPast') }}</span>
+          </label>
+
+          <div class="view-toggle" role="group" [attr.aria-label]="locale.t('panchang.festivals.view')">
+            <button type="button" [class.active]="view() === 'cards'" [attr.aria-pressed]="view() === 'cards'" (click)="view.set('cards')">
+              <span aria-hidden="true">▦</span> {{ locale.t('panchang.festivals.viewCards') }}
+            </button>
+            <button type="button" [class.active]="view() === 'calendar'" [attr.aria-pressed]="view() === 'calendar'" (click)="view.set('calendar')">
+              <span aria-hidden="true">📅</span> {{ locale.t('panchang.festivals.viewCalendar') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-foot">
+          <p class="result-count" aria-live="polite" aria-atomic="true">
+            @if (!loadingFestivals() && festivals().length > 0) {
+              {{ locale.formatNumber(visible().length) }} / {{ locale.formatNumber(festivals().length) }} {{ locale.t('panchang.festivals.resultCount') }}
+            }
+          </p>
+          @if (hasActiveFilters()) {
+            <button type="button" class="btn-clear" (click)="clearFilters()">✕ {{ locale.t('panchang.common.clearFilters') }}</button>
+          }
           @if (studioPortalUrl(); as studioUrl) {
             <a [href]="studioUrl + '/automation?source=HinduFestival'" target="_blank" rel="noopener" class="btn-studio-handoff">
               ⚡ {{ locale.t('panchang.festivals.studio') }}
             </a>
           }
         </div>
-      </div>
+      </section>
 
-      <!-- Festivals Grid -->
-      <p class="result-count" aria-live="polite" aria-atomic="true">
-        @if (!loadingFestivals() && festivals().length > 0) {
-          {{ locale.formatNumber(filteredFestivals().length) }} / {{ locale.formatNumber(festivals().length) }} {{ locale.t('panchang.festivals.resultCount') }}
-        }
-      </p>
-
+      <!-- Results -->
       @if (loadingFestivals()) {
         <app-loading-state variant="cards" [count]="6" [label]="locale.t('panchang.festivals.loading')" />
       } @else if (festivals().length === 0) {
@@ -75,7 +195,9 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             <span aria-hidden="true">🔄</span> {{ locale.t('panchang.common.retry') }}
           </button>
         </div>
-      } @else if (filteredFestivals().length === 0) {
+      } @else if (view() === 'calendar') {
+        <app-festival-calendar [festivals]="filteredAll()" [month]="calendarMonth()" (monthChange)="calendarMonth.set($event)" (select)="open($event)" />
+      } @else if (visible().length === 0) {
         <div class="empty-box" role="status">
           <span class="empty-ico" aria-hidden="true">🔍</span>
           <p>{{ locale.t('panchang.festivals.emptyFilter') }}</p>
@@ -84,44 +206,54 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           </button>
         </div>
       } @else {
-        <section class="festivals-grid">
-          @for (fest of filteredFestivals(); track fest.id) {
-            <article class="fest-card" [class.major-card]="fest.isMajorFestival">
-              <div class="fest-header">
-                <span class="tithi-tag">{{ locale.term(fest.monthVedic, 'month') }} • {{ locale.term(fest.tithi) }}</span>
-                <span class="countdown-badge" [class.today-badge]="daysUntil(fest.date) === 0" [class.past-badge]="(daysUntil(fest.date) ?? 0) < 0">
-                  {{ countdownText(fest.date) }}
-                </span>
-              </div>
-
-              <div class="fest-title-row">
-                <div>
-                  <h2>{{ locale.term(locale.pick(fest.nameHindi, fest.nameEnglish), 'month') }}</h2>
-                </div>
-                <time class="fest-date" [attr.datetime]="(fest.date || '').slice(0, 10)">{{ formatCalendarDate(fest.date) }}</time>
-              </div>
-
-              <p class="fest-desc">{{ fest.description }}</p>
-
-              <div class="info-block">
-                <strong>{{ locale.t('panchang.festivals.pujaLabel') }}</strong>
-                <p>{{ fest.ritualsAndPujaVidhi }}</p>
-              </div>
-
-              <div class="fasting-block">
-                <strong>{{ locale.t('panchang.festivals.fastingLabel') }}</strong>
-                <p>{{ fest.fastingRules }}</p>
-              </div>
-            </article>
-          }
-        </section>
+        @for (group of groups(); track group.key) {
+          <section class="month-group" [attr.aria-labelledby]="'fx-m-' + group.key">
+            <h2 class="month-head" [id]="'fx-m-' + group.key">
+              {{ group.label }} <span class="month-count">{{ locale.tf('panchang.festivals.monthFestivals', { n: locale.formatNumber(group.items.length) }) }}</span>
+            </h2>
+            <div class="festivals-grid">
+              @for (f of group.items; track f.id) {
+                <article class="fest-card" [class.major-card]="f.isMajorFestival" [class.past-card]="(f.days ?? 0) < 0">
+                  <div class="media">
+                    <img [src]="f.image" [alt]="imageAlt(f)" width="480" height="300" loading="lazy" decoding="async" />
+                    <span class="date-block" aria-hidden="true"><strong>{{ dayNum(f) }}</strong><small>{{ monthShort(f) }}</small></span>
+                    <span class="count-badge" [class.today-badge]="f.days === 0" [class.soon-badge]="f.days !== null && f.days > 0 && f.days <= 7">{{ relative(f) }}</span>
+                    @if (f.isMajorFestival) {
+                      <span class="major-badge">⭐ {{ locale.t('panchang.festivals.majorBadge') }}</span>
+                    }
+                  </div>
+                  <div class="card-body">
+                    <h3>
+                      <button type="button" class="title-btn" (click)="open(f)" aria-haspopup="dialog">{{ festivalName(f) }}</button>
+                    </h3>
+                    <ul class="meta-list">
+                      <li><span aria-hidden="true">📅</span> <time [attr.datetime]="f.dayKey">{{ f.weekday ? L(f.weekday) + ', ' : '' }}{{ shortDate(f) }}</time></li>
+                      <li><span aria-hidden="true">🌙</span> {{ locale.term(f.tithi) }}</li>
+                      @if (f.vikramSamvat) {
+                        <li><span aria-hidden="true">🕉️</span> {{ locale.t('panchang.festivals.vsShort') }} {{ locale.formatNumber(f.vikramSamvat, { useGrouping: false }) }} · {{ locale.term(f.monthVedic, 'month') }}</li>
+                      }
+                    </ul>
+                    <p class="fest-desc">{{ f.description }}</p>
+                    <div class="tags">
+                      <span class="tag">{{ L(deityLabel(f)) }}</span>
+                      @for (r of f.regions; track r) {
+                        @if (r !== 'pan') { <span class="tag tag-region">📍 {{ L(regionLabel(r)) }}</span> }
+                      }
+                    </div>
+                    <span class="more-link" aria-hidden="true">{{ locale.t('panchang.festivals.pujaAndFasting') }} →</span>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
       }
 
       <!-- Devotional Samagri & Dynamic Ecosystem Block -->
       @if (kits().length > 0) {
         <section class="affiliate-samagri-section">
           <div class="samagri-header">
-            <h3>{{ locale.t('panchang.festivals.samagriHeading') }}</h3>
+            <h2>{{ locale.t('panchang.festivals.samagriHeading') }}</h2>
             <p>{{ locale.t('panchang.festivals.samagriSub') }}</p>
           </div>
 
@@ -129,17 +261,13 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             <div class="samagri-grid">
               @for (kit of kits(); track kit.id) {
                 <div class="item-card">
-                  <span class="item-icon">{{ kit.icon || '🪔' }}</span>
-                  <h4>{{ kit.title }}</h4>
+                  <span class="item-icon" aria-hidden="true">{{ kit.icon || '🪔' }}</span>
+                  <h3>{{ kit.title }}</h3>
                   <p>{{ kit.description }}</p>
                   @if (isInternalRoute(kit.externalUrl)) {
-                    <a [routerLink]="kit.externalUrl" class="btn-buy">
-                      {{ kit.actionLabel || locale.t('panchang.festivals.explore') }}
-                    </a>
+                    <a [routerLink]="kit.externalUrl" class="btn-buy">{{ kit.actionLabel || locale.t('panchang.festivals.explore') }}</a>
                   } @else {
-                    <a [href]="kit.externalUrl" target="_blank" rel="noopener" class="btn-buy">
-                      {{ kit.actionLabel || locale.t('panchang.festivals.explore') }}
-                    </a>
+                    <a [href]="kit.externalUrl" target="_blank" rel="noopener" class="btn-buy">{{ kit.actionLabel || locale.t('panchang.festivals.explore') }}</a>
                   }
                 </div>
               }
@@ -149,289 +277,153 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           }
         </section>
       }
+
+      <app-festival-detail [festival]="selected()" [hasPrev]="selectedIndex() > 0"
+                           [hasNext]="selectedIndex() >= 0 && selectedIndex() < detailList().length - 1"
+                           (closed)="closeDetail()" (step)="stepDetail($event)" />
     </div>
   `,
-  styles: [`
-    .festivals-page {
-      max-width: 1300px;
-      margin: 0 auto;
-      padding: 1.5rem 1rem 3rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.75rem;
-    }
-    .header-box {
-      border-bottom: 1px solid #fed7aa;
-      padding-bottom: 1.15rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-    .sub-pill { font-size: 0.8rem; font-weight: 700; color: #ea580c; text-transform: uppercase; letter-spacing: 0.04em; }
-    .header-box h1 { margin: 0.25rem 0; font-size: 1.9rem; font-weight: 800; color: #431407; }
-    .header-box p { margin: 0; color: #78350f; font-size: 1rem; max-width: 850px; line-height: 1.5; }
-
-    .filter-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      margin-top: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .pill-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .f-pill {
-      background: #ffffff;
-      border: 1px solid #fed7aa;
-      color: #78350f;
-      padding: 0.45rem 0.9rem;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .f-pill:hover:not(.active) { background: #fff7ed; border-color: #fdba74; }
-    .f-pill.active {
-      background: #ea580c;
-      color: #ffffff;
-      border-color: #ea580c;
-    }
-    .search-input {
-      padding: 0.48rem 0.9rem;
-      border: 1px solid #fdba74;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      min-width: min(240px, 100%);
-      background: #ffffff;
-    }
-
-    .search-wrap {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      flex: 0 1 300px;
-      min-width: min(240px, 100%);
-    }
-    .search-ico {
-      position: absolute;
-      left: 0.75rem;
-      font-size: 0.85rem;
-      pointer-events: none;
-    }
-    .search-wrap .search-input { width: 100%; padding-left: 2.1rem; min-width: 0; }
-    .result-count {
-      margin: -1rem 0 0;
-      min-height: 1.2em;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-    .empty-box {
-      background: #fffaf5;
-      border: 1px dashed #fdba74;
-      border-radius: 12px;
-      padding: 2rem;
-      text-align: center;
-      color: #9a3412;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    .empty-box p { margin: 0; max-width: 520px; }
-    .empty-ico { font-size: 2rem; line-height: 1; }
-    .btn-empty-action {
-      background: var(--primary);
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 0.5rem 1.1rem;
-      font-weight: 700;
-      font-size: 0.88rem;
-      cursor: pointer;
-      min-height: 40px;
-    }
-    .btn-empty-action:hover { background: var(--primary-hover); }
-    .past-badge { opacity: 0.7; text-decoration: line-through; }
-    @media (max-width: 600px) {
-      .festivals-page { padding: 1rem 0.75rem 2.5rem; gap: 1.25rem; }
-      .header-box h1 { font-size: 1.5rem; }
-      .header-box p { font-size: 0.92rem; }
-      .filter-toolbar { flex-direction: column; align-items: stretch; }
-      .pill-group { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 0.25rem; }
-      .f-pill { flex: none; scroll-snap-align: start; }
-      .search-wrap { flex-basis: auto; }
-      .btn-studio-handoff { text-align: center; white-space: normal; }
-      .fest-card { padding: 1.1rem; }
-      .fest-title-row { flex-direction: column; gap: 0.25rem; }
-      .affiliate-samagri-section { padding: 1.1rem; }
-    }
-
-    .festivals-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-      gap: 1.35rem;
-    }
-    .fest-card {
-      background: #ffffff;
-      border: 1px solid #fed7aa;
-      border-radius: 14px;
-      padding: 1.4rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.8rem;
-      box-shadow: 0 2px 6px rgba(124, 45, 18, 0.05);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .fest-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(124, 45, 18, 0.1);
-    }
-    .major-card {
-      border-top: 4px solid #ea580c;
-    }
-    .fest-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    .tithi-tag {
-      background: #ffedd5;
-      color: #c2410c;
-      font-weight: 700;
-      font-size: 0.78rem;
-      padding: 0.22rem 0.65rem;
-      border-radius: 9999px;
-    }
-    .countdown-badge {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      color: #475569;
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-    }
-    .today-badge {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
-    }
-    .fest-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.75rem;
-    }
-    .fest-date { font-size: 0.82rem; color: #64748b; font-weight: 700; white-space: nowrap; }
-    .fest-card h2 { margin: 0; font-size: 1.35rem; color: #431407; }
-    .eng-title { font-size: 0.85rem; color: #9a3412; font-weight: 600; }
-    .fest-desc { margin: 0; color: #475569; font-size: 0.94rem; line-height: 1.55; }
-
-    .info-block, .fasting-block {
-      background: #fffaf5;
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
-      font-size: 0.88rem;
-      line-height: 1.5;
-    }
-    .info-block strong { color: #7c2d12; display: block; margin-bottom: 0.2rem; }
-    .fasting-block strong { color: #9a3412; display: block; margin-bottom: 0.2rem; }
-    .info-block p, .fasting-block p { margin: 0; color: #334155; }
-
-    .affiliate-samagri-section {
-      background: #fdfaf7;
-      border: 1px solid #fed7aa;
-      border-radius: 16px;
-      padding: 1.75rem;
-    }
-    .samagri-header h3 { margin: 0 0 0.3rem; font-size: 1.25rem; color: #431407; }
-    .samagri-header p { margin: 0 0 1.25rem; color: #78350f; font-size: 0.95rem; }
-    .samagri-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-      gap: 1.25rem;
-    }
-    .item-card {
-      background: #ffffff;
-      border: 1px solid #fed7aa;
-      border-radius: 12px;
-      padding: 1.25rem;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.55rem;
-      transition: transform 0.15s ease;
-    }
-    .item-card:hover { transform: translateY(-2px); }
-    .item-icon { font-size: 2.2rem; }
-    .item-card h4 { margin: 0; font-size: 1.05rem; color: #1e293b; }
-    .item-card p { margin: 0; font-size: 0.85rem; color: #64748b; }
-    .btn-buy {
-      margin-top: auto;
-      background: #ea580c;
-      color: #ffffff;
-      border: none;
-      padding: 0.5rem 1.05rem;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      text-decoration: none;
-      display: inline-block;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .btn-buy:hover { background: #c2410c; }
-    .btn-studio-handoff {
-      background: #7c2d12;
-      color: #ffffff;
-      padding: 0.45rem 0.9rem;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.84rem;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .btn-studio-handoff:hover { background: #431407; }
-  `]
+  styleUrls: ['./festivals.component.css', './festivals-sections.css'],
 })
 export class FestivalsComponent implements OnInit {
   private panchangService = inject(PanchangService);
   private ecosystem = inject(EcosystemConfigService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   readonly locale = inject(LocaleService);
 
+  readonly categoryChips = CATEGORY_CHIPS;
   readonly studioPortalUrl = this.ecosystem.studioPortalUrl;
-  readonly festivals = signal<FestivalItem[]>([]);
+  readonly festivals = signal<FestivalView[]>([]);
   readonly kits = signal<DevotionalKitItem[]>([]);
   readonly loadingFestivals = signal<boolean>(true);
   readonly loadingKits = signal<boolean>(true);
-  readonly filterMode = signal<'all' | 'major' | 'ekadashi' | 'pradosh' | 'lunar'>('all');
-  readonly searchTerm = signal<string>('');
 
-  readonly filteredFestivals = computed(() => {
+  readonly category = signal<CategoryKey | 'all'>('all');
+  readonly searchTerm = signal<string>('');
+  readonly monthFilter = signal<string>('');
+  readonly deityFilter = signal<DeityKey | ''>('');
+  readonly regionFilter = signal<RegionKey | ''>('');
+  readonly showPast = signal<boolean>(false);
+  readonly view = signal<ViewMode>('cards');
+  readonly calendarMonth = signal<string>(this.currentMonthKey());
+  readonly selected = signal<FestivalView | null>(null);
+  /** Ticks every second for the hero countdown. */
+  readonly now = signal<Date>(new Date());
+
+  /** Everything except the category chip and the "show past" switch (chip counts use this). */
+  private readonly baseFiltered = computed(() => {
     const q = this.searchTerm().trim().toLowerCase();
-    const mode = this.filterMode();
+    const month = this.monthFilter();
+    const deity = this.deityFilter();
+    const region = this.regionFilter();
     return this.festivals().filter(f => {
-      const cat = (f.category || '').toLowerCase();
-      if (mode === 'major' && !f.isMajorFestival) return false;
-      if (mode === 'ekadashi' && cat !== 'ekadashi' && !(f.nameEnglish || '').toLowerCase().includes('ekadashi')) return false;
-      if (mode === 'pradosh' && cat !== 'pradosh' && !(f.nameEnglish || '').toLowerCase().includes('pradosh')) return false;
-      if (mode === 'lunar' && cat !== 'purnima' && cat !== 'amavasya'
-        && !(f.nameEnglish || '').toLowerCase().includes('purnima')
-        && !(f.nameEnglish || '').toLowerCase().includes('amavasya')) return false;
+      if (month && f.monthKey !== month) return false;
+      if (deity && f.deity !== deity) return false;
+      if (region && !f.regions.includes(region)) return false;
       if (!q) return true;
-      return (
-        (f.nameHindi || '').toLowerCase().includes(q) ||
-        (f.nameEnglish || '').toLowerCase().includes(q) ||
-        (f.tithi || '').toLowerCase().includes(q) ||
-        (f.monthVedic || '').toLowerCase().includes(q)
-      );
+      return [
+        f.nameHindi,
+        f.nameEnglish,
+        f.tithi,
+        this.locale.term(f.tithi),
+        f.monthVedic,
+        this.locale.term(f.monthVedic, 'month'),
+        f.description,
+        DEITY_LABELS[f.deity].hi,
+        DEITY_LABELS[f.deity].en,
+      ].some(v => (v || '').toLowerCase().includes(q));
     });
+  });
+
+  /** Filtered festivals including past ones (the calendar shows whole months). */
+  readonly filteredAll = computed(() => this.baseFiltered().filter(f => matchesCategory(f, this.category())));
+
+  readonly visible = computed(() => {
+    const all = this.filteredAll();
+    return this.showPast() ? all : all.filter(f => f.days === null || f.days >= 0);
+  });
+
+  readonly categoryCounts = computed(() => {
+    const pool = this.showPast() ? this.baseFiltered() : this.baseFiltered().filter(f => f.days === null || f.days >= 0);
+    const counts = {} as Record<CategoryKey | 'all', number>;
+    for (const chip of CATEGORY_CHIPS) counts[chip.key] = pool.filter(f => matchesCategory(f, chip.key)).length;
+    return counts;
+  });
+
+  readonly groups = computed(() => {
+    const map = new Map<string, FestivalView[]>();
+    for (const f of this.visible()) {
+      const list = map.get(f.monthKey) ?? [];
+      list.push(f);
+      map.set(f.monthKey, list);
+    }
+    return [...map.entries()].map(([key, items]) => ({ key: key || 'unknown', label: this.monthLabel(key), items }));
+  });
+
+  readonly monthOptions = computed(() => {
+    const counts = new Map<string, number>();
+    for (const f of this.festivals()) {
+      if (f.monthKey && (this.showPast() || (f.days ?? 0) >= 0)) {
+        counts.set(f.monthKey, (counts.get(f.monthKey) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()].map(([key, count]) => ({ key, count, label: this.monthLabel(key) }));
+  });
+
+  readonly deityOptions = computed(() => this.countBy(f => [f.deity])
+    .map(([key, count]) => ({ key: key as DeityKey, count, label: DEITY_LABELS[key as DeityKey] })));
+
+  readonly regionOptions = computed(() => this.countBy(f => f.regions)
+    .map(([key, count]) => ({ key: key as RegionKey, count, label: REGION_LABELS[key as RegionKey] })));
+
+  readonly hasActiveFilters = computed(() =>
+    this.category() !== 'all' || !!this.searchTerm().trim() || !!this.monthFilter() || !!this.deityFilter() || !!this.regionFilter() || this.showPast());
+
+  readonly upcoming = computed(() => this.festivals().filter(f => f.days !== null && f.days >= 0));
+  readonly nextMajor = computed(() => this.upcoming().find(f => f.isMajorFestival) ?? null);
+  readonly comingUp = computed(() => this.upcoming().slice(0, 8));
+
+  readonly stats = computed(() => {
+    const up = this.upcoming();
+    return {
+      upcoming: up.length,
+      major: up.filter(f => f.isMajorFestival).length,
+      next30: up.filter(f => (f.days ?? 99) <= 30).length,
+      ekadashi: up.filter(f => matchesCategory(f, 'ekadashi')).length,
+    };
+  });
+
+  readonly countdownParts = computed(() => {
+    const nm = this.nextMajor();
+    const p = nm ? parseDayKey(nm.dayKey) : null;
+    if (!p) return [];
+    const ms = Math.max(0, new Date(p.y, p.m - 1, p.d).getTime() - this.now().getTime());
+    const s = Math.floor(ms / 1000);
+    return [
+      { value: Math.floor(s / 86400), hi: 'दिन', en: 'days' },
+      { value: Math.floor((s % 86400) / 3600), hi: 'घंटे', en: 'hrs' },
+      { value: Math.floor((s % 3600) / 60), hi: 'मिनट', en: 'min' },
+      { value: s % 60, hi: 'सेकंड', en: 'sec' },
+    ];
+  });
+
+  readonly countdownLabel = computed(() => {
+    const [d, h] = this.countdownParts();
+    return d
+      ? this.locale.tf('panchang.festivals.countdownLabel', {
+          d: this.locale.formatNumber(d.value),
+          h: this.locale.formatNumber(h.value),
+        })
+      : '';
+  });
+
+  /** The list the detail dialog steps through: what the user is currently looking at. */
+  readonly detailList = computed(() => (this.view() === 'calendar' ? this.filteredAll() : this.visible()));
+  readonly selectedIndex = computed(() => {
+    const sel = this.selected();
+    return sel ? this.detailList().findIndex(f => f.id === sel.id) : -1;
   });
 
   ngOnInit(): void {
@@ -441,47 +433,120 @@ export class FestivalsComponent implements OnInit {
     this.panchangService.getDevotionalKits()
       .pipe(finalize(() => this.loadingKits.set(false)))
       .subscribe(k => this.kits.set(k));
+
+    const timer = setInterval(() => this.now.set(new Date()), 1000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   loadFestivals(): void {
     this.loadingFestivals.set(true);
     this.panchangService.getUpcomingFestivals()
       .pipe(finalize(() => this.loadingFestivals.set(false)))
-      .subscribe(f => this.festivals.set(f));
+      .subscribe((items: FestivalItem[]) => {
+        this.festivals.set(toFestivalViews(items ?? [], new Date()));
+        this.openFromUrl();
+      });
+  }
+
+  L(b: Bilingual): string { return this.locale.language() === 'en' ? b.en : b.hi; }
+  festivalName(f: FestivalView): string { return this.locale.term(this.locale.pick(f.nameHindi, f.nameEnglish), 'month'); }
+  imageAlt(f: FestivalView): string { return festivalImageAlt(f, this.locale.language()); }
+  catLabel(f: FestivalView): Bilingual { return CATEGORY_LABELS[f.kind]; }
+  deityLabel(f: FestivalView): Bilingual { return DEITY_LABELS[f.deity]; }
+  regionLabel(r: RegionKey): Bilingual { return REGION_LABELS[r]; }
+
+  dayNum(f: FestivalView): string { return f.dayKey ? this.locale.formatNumber(Number(f.dayKey.slice(8, 10))) : '–'; }
+
+  monthShort(f: FestivalView): string {
+    const p = parseDayKey(f.dayKey);
+    if (!p) return '';
+    const m = MONTHS[p.m - 1];
+    return this.locale.language() === 'en' ? m.en.slice(0, 3) : m.hi;
+  }
+
+  shortDate(f: FestivalView): string {
+    if (!f.dayKey) return f.date;
+    return this.locale.formatDate(f.dayKey, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  relative(f: FestivalView): string {
+    const d = f.days;
+    if (d === null) return this.locale.t('panchang.festivals.upcoming');
+    if (d === 0) return this.locale.t('panchang.today');
+    if (d === 1) return this.locale.t('panchang.festivals.tomorrow');
+    if (d > 1) return this.locale.tf('panchang.festivals.daysLeft', { n: this.locale.formatNumber(d) });
+    return this.locale.tf('panchang.festivals.daysAgoShort', { n: this.locale.formatNumber(-d) });
+  }
+
+  setMonth(key: string): void {
+    this.monthFilter.set(key);
+    if (key) this.calendarMonth.set(key);
   }
 
   clearFilters(): void {
-    this.filterMode.set('all');
+    this.category.set('all');
     this.searchTerm.set('');
+    this.monthFilter.set('');
+    this.deityFilter.set('');
+    this.regionFilter.set('');
+    this.showPast.set(false);
   }
 
-  /** Whole days from today to the given ISO date (negative = past), or null if unparseable. */
-  daysUntil(dateIso: string): number | null {
-    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateIso ?? '').slice(0, 10));
-    if (!parts) return null;
-    const now = new Date();
-    const t0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const t1 = Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
-    return Math.round((t1 - t0) / 86400000);
+  open(f: FestivalView): void {
+    this.selected.set(f);
+    this.syncUrl(f.id);
+  }
+
+  closeDetail(): void {
+    this.selected.set(null);
+    this.syncUrl(null);
+  }
+
+  stepDetail(delta: 1 | -1): void {
+    const next = this.detailList()[this.selectedIndex() + delta];
+    if (next) this.open(next);
   }
 
   isInternalRoute(url: string): boolean {
     return !!url && url.startsWith('/');
   }
 
-  formatCalendarDate(dateIso: string): string {
-    const key = (dateIso ?? '').slice(0, 10);
-    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-    if (!parts) return dateIso;
-    return this.locale.formatDate(key, { day: 'numeric', month: 'short', year: 'numeric' });
+  private openFromUrl(): void {
+    const id = this.route.snapshot.queryParamMap.get('festival');
+    const match = id ? this.festivals().find(f => f.id === id) : undefined;
+    if (match) {
+      if ((match.days ?? 0) < 0) this.showPast.set(true);
+      this.selected.set(match);
+    }
   }
 
-  countdownText(dateIso: string): string {
-    const diffDays = this.daysUntil(dateIso);
-    if (diffDays === null) return this.locale.t('panchang.festivals.upcoming');
-    if (diffDays === 0) return this.locale.t('panchang.today');
-    if (diffDays === 1) return this.locale.t('panchang.festivals.tomorrow');
-    if (diffDays > 1) return this.locale.tf('panchang.festivals.daysLeft', { n: this.locale.formatNumber(diffDays) });
-    return this.locale.tf('panchang.festivals.daysAgo', { n: this.locale.formatNumber(Math.abs(diffDays)) });
+  private syncUrl(id: string | null): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { festival: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private countBy(keys: (f: FestivalView) => string[]): [string, number][] {
+    const counts = new Map<string, number>();
+    for (const f of this.festivals()) {
+      if (!this.showPast() && (f.days ?? 0) < 0) continue;
+      for (const k of keys(f)) counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }
+
+  private monthLabel(key: string): string {
+    const [y, m] = key.split('-').map(Number);
+    return y && m
+      ? `${this.L(MONTHS[m - 1])} ${this.locale.formatNumber(y, { useGrouping: false })}`
+      : this.locale.t('panchang.festivals.other');
+  }
+
+  private currentMonthKey(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }
 }
