@@ -2,10 +2,10 @@
 <html lang="hi">
 <head>
   <meta charset="utf-8">
-  <title>दैनिक पंचांग एवं संस्कृति हब | Vedic Panchang, Aaj Ka Itihaas & Videos</title>
+  <title>दैनिक पंचांग एवं संस्कृति हब</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="दैनिक वैदिक पंचांग, शुभ मुहूर्त, राहुकाल, आज का इतिहास, दैनिक राशिफल एवं आध्यात्मिक वीडियो प्रसारण। Keshav Singh Network.">
+  <meta name="description" content="दैनिक वैदिक पंचांग, शुभ मुहूर्त, राहुकाल, आज का इतिहास, दैनिक राशिफल एवं आध्यात्मिक वीडियो।">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,8 +63,38 @@
   <div id="boot-loader" role="status" aria-live="polite">
     <div class="boot-badge" aria-hidden="true">ॐ</div>
     <div class="boot-ring" aria-hidden="true"></div>
-    <p>पंचांगम् &amp; संस्कृति लोड हो रहा है… / Connecting to Panchang…</p>
+    <p id="boot-text">पंचांगम् एवं संस्कृति लोड हो रहा है…</p>
   </div>
+  <script>
+    // First paint in the visitor's language, using the same order as LocaleService
+    // (ks_lang cookie → explicit legacy choice → browser/OS language → Hindi site default).
+    // Angular takes over <html lang>, <title> and the description once it boots.
+    (function () {
+      try {
+        var lang = null;
+        var m = document.cookie.match(/(?:^|;\s*)ks_lang=(hi|en)(?:;|$)/);
+        if (m) lang = m[1];
+        if (!lang && localStorage.getItem('panchang.language.visitorSet') === '1') {
+          var legacy = localStorage.getItem('panchang.language');
+          if (legacy === 'hi' || legacy === 'en') lang = legacy;
+        }
+        if (!lang) {
+          var tags = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
+          for (var i = 0; i < tags.length && !lang; i++) {
+            var base = String(tags[i] || '').toLowerCase().split('-')[0];
+            if (base === 'hi' || base === 'en') lang = base;
+          }
+        }
+        if (lang !== 'en') return;
+        document.documentElement.lang = 'en';
+        document.title = 'Daily Panchang & Culture Hub';
+        var d = document.querySelector('meta[name="description"]');
+        if (d) d.setAttribute('content', 'Daily Vedic Panchang, auspicious muhurat, Rahu Kaal, today in history, daily Rashifal and spiritual videos.');
+        var t = document.getElementById('boot-text');
+        if (t) t.textContent = 'Loading Panchangam & Culture…';
+      } catch (e) { /* keep the Hindi defaults */ }
+    })();
+  </script>
   <app-root></app-root>
 </body>
 </html>

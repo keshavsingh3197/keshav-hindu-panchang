@@ -15,17 +15,14 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   template: `
     <div class="itihaas-page">
       <div class="header-box">
-        <span class="sub-pill">📜 दैनिक ऐतिहासिक एवं सांस्कृतिक पटल</span>
+        <span class="sub-pill">📜 {{ locale.t('panchang.itihaas.kicker') }}</span>
         <h1>{{ locale.t('panchang.itihaas.title') }}</h1>
-        <p>
-          भारतीय इतिहास, वैदिक गाथाएं, महान संतों का जीवन दर्शन, एवं स्वतंत्रता संग्राम की प्रमुख घटनाएं, 
-          जो आज के दिन घटित हुईं। प्रतिदिन बदलती ऐतिहासिक एवं प्रेरक गाथाएं।
-        </p>
+        <p>{{ locale.t('panchang.itihaas.intro') }}</p>
       </div>
 
       <!-- Date Navigator -->
       <div class="date-strip">
-        <label for="itihaas-date">तिथि का इतिहास देखें (Select Date):</label>
+        <label for="itihaas-date">{{ locale.t('panchang.itihaas.selectDate') }}</label>
         <div class="date-controls" role="group" [attr.aria-label]="locale.t('panchang.itihaas.dateNavLabel')">
           <button type="button" class="btn-day" (click)="shiftDay(-1)">{{ locale.t('panchang.prevDay') }}</button>
           <input type="date" [ngModel]="currentDate()" (ngModelChange)="onDateChange($event)" id="itihaas-date" class="f-date" required />
@@ -34,24 +31,24 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         </div>
         @if (studioPortalUrl(); as studioUrl) {
           <a [href]="studioUrl + '/automation?source=AajKaItihaas&date=' + currentDate()" target="_blank" rel="noopener" class="btn-studio-handoff">
-            ⚡ Auto-Post History Reel in Studio →
+            ⚡ {{ locale.t('panchang.itihaas.studio') }}
           </a>
         }
       </div>
 
       <!-- Daily Dharmik Katha Highlight -->
       @if (loadingKatha()) {
-        <app-loading-state variant="rows" [count]="1" label="आज की प्रेरक पौराणिक कथा लोड हो रही है…" />
+        <app-loading-state variant="rows" [count]="1" [label]="locale.t('panchang.itihaas.kathaLoading')" />
       } @else if (dailyKatha(); as katha) {
         <section class="katha-hero-card">
-          <div class="katha-badge">✨ आज की प्रेरक पौराणिक कथा (Story of the Day)</div>
+          <div class="katha-badge">✨ {{ locale.t('panchang.itihaas.kathaBadge') }}</div>
           <h2>{{ katha.title }}</h2>
-          <span class="katha-characters">पात्र / ऋषि: {{ katha.deityOrSage }}</span>
+          <span class="katha-characters">{{ locale.t('panchang.itihaas.characters') }} {{ katha.deityOrSage }}</span>
 
           <p class="katha-body">{{ katha.storySummary }}</p>
 
           <div class="moral-box">
-            <strong>सार एवं शिक्षा (Moral):</strong>
+            <strong>{{ locale.t('panchang.itihaas.moral') }}</strong>
             <span>{{ katha.moralTeaching }}</span>
           </div>
 
@@ -66,11 +63,11 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         <div class="timeline-header-row">
           <h2>
             {{ hasExactDateMatches()
-              ? '🇮🇳 आज के दिन के ऐतिहासिक प्रसंग एवं घटनाएं (' + filteredIncidents().length + ')'
-              : '📜 सांस्कृतिक एवं ऐतिहासिक धरोहर संग्रह (' + filteredIncidents().length + ')' }}
+              ? '🇮🇳 ' + locale.tf('panchang.itihaas.exactHeading', { n: locale.formatNumber(filteredIncidents().length) })
+              : '📜 ' + locale.tf('panchang.itihaas.archiveHeading', { n: locale.formatNumber(filteredIncidents().length) }) }}
           </h2>
           @if (categories().length > 1) {
-            <div class="cat-pills" role="group" aria-label="Category">
+            <div class="cat-pills" role="group" [attr.aria-label]="locale.t('panchang.itihaas.category')">
               @for (cat of categories(); track cat) {
                 <button
                   type="button"
@@ -78,7 +75,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   [class.active]="selectedCategory() === cat"
                   [attr.aria-pressed]="selectedCategory() === cat"
                   (click)="selectedCategory.set(cat)">
-                  {{ cat }}
+                  {{ cat === 'All' ? locale.t('panchang.common.all') : cat }}
                 </button>
               }
             </div>
@@ -86,7 +83,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
         </div>
 
         @if (loadingIncidents()) {
-          <app-loading-state variant="rows" [count]="4" label="आज का इतिहास लोड हो रहा है… / Loading historical events…" />
+          <app-loading-state variant="rows" [count]="4" [label]="locale.t('panchang.itihaas.loading')" />
         } @else if (filteredIncidents().length === 0) {
           <div class="empty-history" role="status">
             <span class="empty-ico" aria-hidden="true">📜</span>
@@ -110,9 +107,9 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                     <div class="inc-meta-row">
                       <span class="inc-cat">{{ inc.category }}</span>
                       @if (inc.isExactDateMatch === false) {
-                        <span class="verify-pill warn">⚠ Archive Date: {{ inc.dateKey }} (Not {{ currentDate() }})</span>
+                        <span class="verify-pill warn">⚠ {{ locale.tf('panchang.itihaas.archiveDate', { date: dayMonth(inc.dateKey), current: locale.formatDate(currentDate()) }) }}</span>
                       } @else if (inc.isVerified !== false) {
-                        <span class="verify-pill ok">✓ Verified Date Match ({{ inc.dateKey }})</span>
+                        <span class="verify-pill ok">✓ {{ locale.tf('panchang.itihaas.verifiedMatch', { date: dayMonth(inc.dateKey) }) }}</span>
                       }
                     </div>
                     <h3>{{ inc.title }}</h3>
@@ -124,11 +121,11 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   <div class="verify-links-row">
                     @if (inc.sourceUrl) {
                       <a [href]="inc.sourceUrl" target="_blank" rel="noopener" class="verify-link">
-                        🔗 {{ inc.sourceName || 'Verified Source' }} ↗
+                        🔗 {{ inc.sourceName || locale.t('panchang.itihaas.verifiedSource') }} ↗
                       </a>
                     }
                     <a [href]="googleVerifyUrl(inc)" target="_blank" rel="noopener" class="verify-link">
-                      🔍 Verify on Google ↗
+                      🔍 {{ locale.t('panchang.itihaas.verifyGoogle') }} ↗
                     </a>
                   </div>
                 </div>
@@ -446,6 +443,13 @@ export class AajKaItihaasComponent implements OnInit {
   ngOnInit(): void {
     this.ecosystem.load();
     this.loadData();
+  }
+
+  /** Incident keys are "MM-dd" (or a full date); show day + month in the active language. */
+  dayMonth(key: string | null | undefined): string {
+    const m = /^(?:\d{4}-)?(\d{2})-(\d{2})$/.exec(key ?? '');
+    if (!m) return key ?? '';
+    return this.locale.formatDate(new Date(2000, Number(m[1]) - 1, Number(m[2])), { day: 'numeric', month: 'long' });
   }
 
   googleVerifyUrl(inc: HistoricalIncident): string {

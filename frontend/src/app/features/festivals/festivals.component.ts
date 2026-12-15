@@ -16,29 +16,26 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   template: `
     <div class="festivals-page">
       <div class="header-box">
-        <span class="sub-pill">🪔 सनातन पर्व एवं व्रत सारणी</span>
+        <span class="sub-pill">🪔 {{ locale.t('panchang.festivals.kicker') }}</span>
         <h1>{{ locale.t('panchang.festivals.title') }}</h1>
-        <p>
-          वैदिक तिथियों के अनुसार आगामी एकादशी, प्रदोष, पूर्णिमा, अमावस्या एवं प्रमुख हिंदू पर्वों की सूची,
-          व्रत नियम एवं शास्त्रसम्मत पूजा विधि।
-        </p>
+        <p>{{ locale.t('panchang.festivals.intro') }}</p>
 
         <div class="filter-toolbar">
-          <div class="pill-group" role="group" aria-label="Filter festivals">
+          <div class="pill-group" role="group" [attr.aria-label]="locale.t('panchang.festivals.filterLabel')">
             <button type="button" class="f-pill" [class.active]="filterMode() === 'all'" [attr.aria-pressed]="filterMode() === 'all'" (click)="filterMode.set('all')">
-              सभी पर्व ({{ festivals().length }})
+              {{ locale.tf('panchang.festivals.filterAll', { n: locale.formatNumber(festivals().length) }) }}
             </button>
             <button type="button" class="f-pill" [class.active]="filterMode() === 'major'" [attr.aria-pressed]="filterMode() === 'major'" (click)="filterMode.set('major')">
-              ⭐ प्रमुख त्यौहार (Major)
+              ⭐ {{ locale.t('panchang.festivals.filterMajor') }}
             </button>
             <button type="button" class="f-pill" [class.active]="filterMode() === 'ekadashi'" [attr.aria-pressed]="filterMode() === 'ekadashi'" (click)="filterMode.set('ekadashi')">
-              🪷 एकादशी (Ekadashi)
+              🪷 {{ locale.t('panchang.festivals.filterEkadashi') }}
             </button>
             <button type="button" class="f-pill" [class.active]="filterMode() === 'pradosh'" [attr.aria-pressed]="filterMode() === 'pradosh'" (click)="filterMode.set('pradosh')">
-              🕉️ प्रदोष (Pradosh)
+              🕉️ {{ locale.t('panchang.festivals.filterPradosh') }}
             </button>
             <button type="button" class="f-pill" [class.active]="filterMode() === 'lunar'" [attr.aria-pressed]="filterMode() === 'lunar'" (click)="filterMode.set('lunar')">
-              🌕 पूर्णिमा / अमावस्या
+              🌕 {{ locale.t('panchang.festivals.filterLunar') }}
             </button>
           </div>
           <label class="search-wrap">
@@ -51,11 +48,11 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               (ngModelChange)="searchTerm.set($event)"
               (keydown.escape)="searchTerm.set('')"
               maxlength="80"
-              placeholder="खोजें (जैसे Ekadashi, Shivratri, Tithi)..." />
+              [placeholder]="locale.t('panchang.festivals.searchPlaceholder')" />
           </label>
           @if (studioPortalUrl(); as studioUrl) {
             <a [href]="studioUrl + '/automation?source=HinduFestival'" target="_blank" rel="noopener" class="btn-studio-handoff">
-              ⚡ Auto-Post Festival Reel in Studio →
+              ⚡ {{ locale.t('panchang.festivals.studio') }}
             </a>
           }
         </div>
@@ -64,12 +61,12 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       <!-- Festivals Grid -->
       <p class="result-count" aria-live="polite" aria-atomic="true">
         @if (!loadingFestivals() && festivals().length > 0) {
-          {{ filteredFestivals().length }} / {{ festivals().length }} {{ locale.t('panchang.festivals.resultCount') }}
+          {{ locale.formatNumber(filteredFestivals().length) }} / {{ locale.formatNumber(festivals().length) }} {{ locale.t('panchang.festivals.resultCount') }}
         }
       </p>
 
       @if (loadingFestivals()) {
-        <app-loading-state variant="cards" [count]="6" label="आगामी व्रत एवं त्यौहार लोड हो रहे हैं… / Loading festivals & vrat dates…" />
+        <app-loading-state variant="cards" [count]="6" [label]="locale.t('panchang.festivals.loading')" />
       } @else if (festivals().length === 0) {
         <div class="empty-box" role="status">
           <span class="empty-ico" aria-hidden="true">🪔</span>
@@ -91,7 +88,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           @for (fest of filteredFestivals(); track fest.id) {
             <article class="fest-card" [class.major-card]="fest.isMajorFestival">
               <div class="fest-header">
-                <span class="tithi-tag">{{ fest.monthVedic }} • {{ fest.tithi }}</span>
+                <span class="tithi-tag">{{ locale.term(fest.monthVedic, 'month') }} • {{ locale.term(fest.tithi) }}</span>
                 <span class="countdown-badge" [class.today-badge]="daysUntil(fest.date) === 0" [class.past-badge]="(daysUntil(fest.date) ?? 0) < 0">
                   {{ countdownText(fest.date) }}
                 </span>
@@ -99,8 +96,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
 
               <div class="fest-title-row">
                 <div>
-                  <h2>{{ fest.nameHindi }}</h2>
-                  <span class="eng-title">({{ fest.nameEnglish }})</span>
+                  <h2>{{ locale.term(locale.pick(fest.nameHindi, fest.nameEnglish), 'month') }}</h2>
                 </div>
                 <time class="fest-date" [attr.datetime]="(fest.date || '').slice(0, 10)">{{ formatCalendarDate(fest.date) }}</time>
               </div>
@@ -138,18 +134,18 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                   <p>{{ kit.description }}</p>
                   @if (isInternalRoute(kit.externalUrl)) {
                     <a [routerLink]="kit.externalUrl" class="btn-buy">
-                      {{ kit.actionLabel || 'Explore →' }}
+                      {{ kit.actionLabel || locale.t('panchang.festivals.explore') }}
                     </a>
                   } @else {
                     <a [href]="kit.externalUrl" target="_blank" rel="noopener" class="btn-buy">
-                      {{ kit.actionLabel || 'Explore →' }}
+                      {{ kit.actionLabel || locale.t('panchang.festivals.explore') }}
                     </a>
                   }
                 </div>
               }
             </div>
           } @placeholder {
-            <app-loading-state variant="cards" [count]="4" label="पूजा एवं उत्सव संग्रह लोड हो रहा है…" />
+            <app-loading-state variant="cards" [count]="4" [label]="locale.t('panchang.festivals.kitsLoading')" />
           }
         </section>
       }
@@ -477,17 +473,15 @@ export class FestivalsComponent implements OnInit {
     const key = (dateIso ?? '').slice(0, 10);
     const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
     if (!parts) return dateIso;
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const mIdx = Number(parts[2]) - 1;
-    return `${months[mIdx] ?? parts[2]} ${Number(parts[3])}, ${parts[1]}`;
+    return this.locale.formatDate(key, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   countdownText(dateIso: string): string {
     const diffDays = this.daysUntil(dateIso);
-    if (diffDays === null) return 'Upcoming';
-    if (diffDays === 0) return 'आज (Today)';
-    if (diffDays === 1) return 'कल (Tomorrow)';
-    if (diffDays > 1) return `${diffDays} दिन शेष`;
-    return `${Math.abs(diffDays)}d ago`;
+    if (diffDays === null) return this.locale.t('panchang.festivals.upcoming');
+    if (diffDays === 0) return this.locale.t('panchang.today');
+    if (diffDays === 1) return this.locale.t('panchang.festivals.tomorrow');
+    if (diffDays > 1) return this.locale.tf('panchang.festivals.daysLeft', { n: this.locale.formatNumber(diffDays) });
+    return this.locale.tf('panchang.festivals.daysAgo', { n: this.locale.formatNumber(Math.abs(diffDays)) });
   }
 }

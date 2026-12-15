@@ -37,14 +37,12 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       <section class="hero-detector">
         <div class="hero-top">
           <div>
-            <span class="hero-kicker">✨ {{ isHi() ? 'वैदिक अवकहड़ा चक्र & गोचर विश्लेषण' : 'Vedic Avakahada Chakra & Sidereal Gochar' }}</span>
+            <span class="hero-kicker">✨ {{ locale.t('panchang.rashifal.ui.vedicAvakahadaChakraSiderealGochar') }}</span>
             <h1>
-              {{ isHi() ? 'दैनिक राशिफल — अपने नाम या राशि से तुरंत जानें' : 'Rashifal Studio — Auto-Detect by Name or Sign' }}
+              {{ locale.t('panchang.rashifal.ui.rashifalStudioAutoDetectByNameOrSign') }}
             </h1>
             <p class="hero-sub">
-              {{ isHi()
-                ? 'सिर्फ अपना नाम लिखें: अक्षर, जन्म नक्षत्र, चरण और आज के 9 ग्रहों का लाइव गोचर ग्राफ़ स्वतः दिखेगा।'
-                : 'Type your name in Hindi or English to auto-detect your Rashi, Nakshatra & Pada with live 9-planet Gochar visuals.' }}
+              {{ locale.t('panchang.rashifal.ui.typeYourNameInHindiOrEnglishToAutoDetect') }}
             </p>
           </div>
 
@@ -54,14 +52,14 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
               class="mode-btn"
               [class.active]="lookupMode() === 'name'" [attr.aria-pressed]="lookupMode() === 'name'"
               (click)="lookupMode.set('name')">
-              🔤 {{ isHi() ? 'नाम से पहचानें' : 'By Name' }}
+              🔤 {{ locale.t('panchang.rashifal.ui.byName') }}
             </button>
             <button
               type="button"
               class="mode-btn"
               [class.active]="lookupMode() === 'birth'" [attr.aria-pressed]="lookupMode() === 'birth'"
               (click)="lookupMode.set('birth')">
-              🎂 {{ isHi() ? 'जन्म तिथि से' : 'By Birth Date' }}
+              🎂 {{ locale.t('panchang.rashifal.ui.byBirthDate') }}
             </button>
           </div>
         </div>
@@ -75,14 +73,14 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
                 class="name-input"
                 [ngModel]="nameQuery()"
                 (ngModelChange)="onNameType($event)"
-                [placeholder]="isHi() ? 'अपना नाम लिखें (जैसे: केशव, राहुल, प्रिया, Keshav, Aarav...)' : 'Enter your name (e.g. Keshav, Aarav, Rahul, Priya, केशव...)'"
-                aria-label="Enter name to detect Rashi" />
+                [placeholder]="locale.t('panchang.rashifal.ui.enterYourNameEGKeshavAaravRahulPriya')"
+                [attr.aria-label]="locale.t('panchang.rashifal.ui.enterNameToDetectRashi')" />
               @if (nameQuery()) {
-                <button type="button" class="btn-clear" (click)="clearName()" title="Clear" aria-label="Clear">✕</button>
+                <button type="button" class="btn-clear" (click)="clearName()" [title]="locale.t('panchang.rashifal.ui.clear')" [attr.aria-label]="locale.t('panchang.rashifal.ui.clear')">✕</button>
               }
             </div>
             <div class="quick-names">
-              <span class="qn-lbl">{{ isHi() ? 'उदाहरण:' : 'Try:' }}</span>
+              <span class="qn-lbl">{{ locale.t('panchang.rashifal.ui.try') }}</span>
               @for (sample of sampleNames(); track $index) {
                 <button type="button" class="qn-chip" (click)="applySampleName(sample)">{{ sample }}</button>
               }
@@ -97,17 +95,17 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
                   <div>
                     <div class="det-title">
                       <strong>{{ isHi() ? det.hindiName : det.englishName }}</strong>
-                      <span class="det-tag">{{ isHi() ? 'अक्षर' : 'Syllable' }}: {{ det.syllableHi }} ({{ det.syllableEn }})</span>
-                      <span class="det-tag alt">{{ isHi() ? det.nakshatraHi : det.nakshatraEn }} • {{ isHi() ? 'चरण' : 'Pada' }} {{ det.pada }}</span>
+                      <span class="det-tag">{{ locale.t('panchang.rashifal.ui.syllable') }}: {{ isHi() ? det.syllableHi : det.syllableEn }}</span>
+                      <span class="det-tag alt">{{ isHi() ? det.nakshatraHi : det.nakshatraEn }} • {{ locale.t('panchang.rashifal.ui.pada') }} {{ det.pada }}</span>
                     </div>
                     <p class="det-desc">{{ isHi() ? det.explanationHi : det.explanationEn }}</p>
                   </div>
                 </div>
                 <div class="avakahada-badges">
-                  <span>{{ isHi() ? 'स्वामी' : 'Lord' }}: <b>{{ isHi() ? det.rulerHi : det.rulerEn }}</b></span>
-                  <span>{{ isHi() ? 'गण' : 'Gana' }}: <b>{{ det.gana }}</b></span>
-                  <span>{{ isHi() ? 'नाड़ी' : 'Nadi' }}: <b>{{ det.nadi }}</b></span>
-                  <span>{{ isHi() ? 'योनि' : 'Yoni' }}: <b>{{ det.yoni }}</b></span>
+                  <span>{{ locale.t('panchang.rashifal.ui.lord') }}: <b>{{ isHi() ? det.rulerHi : det.rulerEn }}</b></span>
+                  <span>{{ locale.t('panchang.rashifal.ui.gana') }}: <b>{{ locale.term(det.gana) }}</b></span>
+                  <span>{{ locale.t('panchang.rashifal.ui.nadi') }}: <b>{{ locale.term(det.nadi) }}</b></span>
+                  <span>{{ locale.t('panchang.rashifal.ui.yoni') }}: <b>{{ locale.term(det.yoni) }}</b></span>
                 </div>
               </div>
             }
@@ -120,18 +118,18 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
         } @else {
           <div class="birth-bar-box">
             <label class="birth-field">
-              <span>{{ isHi() ? 'जन्म तिथि' : 'Birth Date' }}</span>
+              <span>{{ locale.t('panchang.rashifal.ui.birthDate') }}</span>
               <input type="date" required min="1900-01-01" [max]="todayKey" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event); birthFailed.set(false)" (keydown.enter)="lookupByBirth()" />
             </label>
             <label class="birth-field">
-              <span>{{ isHi() ? 'जन्म समय (वैकल्पिक)' : 'Time (Optional)' }}</span>
+              <span>{{ locale.t('panchang.rashifal.ui.timeOptional') }}</span>
               <input type="time" [ngModel]="birthTime()" (ngModelChange)="birthTime.set($event)" />
             </label>
             <button type="button" class="btn-calc-birth" (click)="lookupByBirth()" [disabled]="!birthDate() || resolvingBirth()" [attr.aria-busy]="resolvingBirth()">
               @if (resolvingBirth()) {
                 <span class="btn-spinner" aria-hidden="true"></span> {{ locale.t('panchang.rashifal.birthResolving') }}
               } @else {
-                🔮 {{ isHi() ? 'जन्म राशि निकालें' : 'Calculate Moon Rashi' }}
+                🔮 {{ locale.t('panchang.rashifal.ui.calculateMoonRashi') }}
               }
             </button>
           </div>
@@ -148,10 +146,10 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
                 <div>
                   <div class="det-title">
                     <strong>{{ isHi() ? 'जन्म चंद्र राशि: ' + bdet.moonRashiHi : 'Moon Rashi: ' + bdet.moonRashiEn }}</strong>
-                    <span class="det-tag">{{ isHi() ? bdet.nakshatraHi : bdet.nakshatraEn }} • {{ isHi() ? 'चरण' : 'Pada' }} {{ bdet.pada }}</span>
-                    <span class="det-tag alt">{{ isHi() ? 'सूर्य राशि' : 'Sun Sign' }}: {{ isHi() ? bdet.sunRashiHi : bdet.sunRashiEn }}</span>
+                    <span class="det-tag">{{ isHi() ? bdet.nakshatraHi : bdet.nakshatraEn }} • {{ locale.t('panchang.rashifal.ui.pada') }} {{ bdet.pada }}</span>
+                    <span class="det-tag alt">{{ locale.t('panchang.rashifal.ui.sunSign') }}: {{ isHi() ? bdet.sunRashiHi : bdet.sunRashiEn }}</span>
                   </div>
-                  <p class="det-desc">{{ bdet.methodNote }}</p>
+                  <p class="det-desc">{{ methodNote(bdet.methodNote) }}</p>
                 </div>
               </div>
             </div>
@@ -162,29 +160,29 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
       <!-- 2. Date & Panchang Context Strip -->
       <section class="date-strip">
         <div class="date-controls">
-          <button type="button" class="btn-nav" (click)="changeDay(-1)">‹ {{ isHi() ? 'पिछला' : 'Prev' }}</button>
-          <input type="date" [ngModel]="selectedDate()" (ngModelChange)="onSelectedDateChange($event)" class="date-picker" [attr.aria-label]="isHi() ? 'तिथि चुनें' : 'Select date'" />
-          <button type="button" class="btn-today" (click)="today()">{{ isHi() ? 'आज' : 'Today' }}</button>
-          <button type="button" class="btn-nav" (click)="changeDay(1)">{{ isHi() ? 'अगला' : 'Next' }} ›</button>
+          <button type="button" class="btn-nav" (click)="changeDay(-1)">‹ {{ locale.t('panchang.rashifal.ui.prev') }}</button>
+          <input type="date" [ngModel]="selectedDate()" (ngModelChange)="onSelectedDateChange($event)" class="date-picker" [attr.aria-label]="locale.t('panchang.rashifal.ui.selectDate')" />
+          <button type="button" class="btn-today" (click)="today()">{{ locale.t('panchang.rashifal.ui.today') }}</button>
+          <button type="button" class="btn-nav" (click)="changeDay(1)">{{ locale.t('panchang.rashifal.ui.next') }} ›</button>
         </div>
 
         @if (dashboard(); as dash) {
           <div class="panchang-sync-badges">
-            <span>🌙 {{ isHi() ? 'गोचर चंद्र:' : 'Moon:' }} <strong>{{ dash.moonSign }}</strong></span>
-            <span>📅 <strong>{{ dash.tithi }}</strong> • {{ dash.nakshatra }}</span>
-            <a routerLink="/panchang" class="link-panchang">🕉️ {{ isHi() ? 'पूरा पंचांग देखें →' : 'Full Panchang →' }}</a>
+            <span>🌙 {{ locale.t('panchang.rashifal.ui.moon') }} <strong>{{ locale.term(dash.moonSign) }}</strong></span>
+            <span>📅 <strong>{{ locale.term(dash.tithi) }}</strong> • {{ locale.term(dash.nakshatra, 'nakshatra') }}</span>
+            <a routerLink="/panchang" class="link-panchang">🕉️ {{ locale.t('panchang.rashifal.ui.fullPanchang') }}</a>
           </div>
         }
       </section>
 
       @if (loading()) {
         <app-loading-state
-          [label]="isHi() ? '9 ग्रह गोचर व राशिफल ग्राफ़ लोड हो रहे हैं...' : 'Computing 9-Planet Sidereal Gochar & Visuals...'"
-          [hint]="isHi() ? 'दैनिक पंचांग एवं नक्षत्र स्थिति से गणना जारी है' : 'Calculating Lahiri longitudes and 12-house scores'">
+          [label]="locale.t('panchang.rashifal.ui.computing9PlanetSiderealGocharVisuals')"
+          [hint]="locale.t('panchang.rashifal.ui.calculatingLahiriLongitudesAnd12HouseSco')">
         </app-loading-state>
       } @else if (dashboard(); as dash) {
         <!-- 3. 12-Rashi Visual Selector Tiles -->
-        <section class="rashi-selector-grid" aria-label="12 Zodiac Rashis">
+        <section class="rashi-selector-grid" [attr.aria-label]="locale.t('panchang.rashifal.ui.twelveRashisAria')">
           @for (item of dash.rashis; track item.key) {
             <button
               type="button"
@@ -193,10 +191,10 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
               (click)="selectRashi(item.key)">
               <div class="tile-top">
                 <span class="tile-sym">{{ item.symbol }}</span>
-                <span class="tile-score" [class]="'sc-' + item.statusTone">{{ item.favorabilityScore }}%</span>
+                <span class="tile-score" [class]="'sc-' + item.statusTone">{{ locale.formatNumber(item.favorabilityScore) }}%</span>
               </div>
               <strong class="tile-name">{{ isHi() ? item.hindiName : shortEn(item.englishName) }}</strong>
-              <span class="tile-syllables">{{ item.syllablesHi.slice(0, 4).join(', ') }}…</span>
+              <span class="tile-syllables">{{ syllables(item).slice(0, 4).join(', ') }}…</span>
             </button>
           }
         </section>
@@ -207,19 +205,19 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
             <div class="arb-left">
               <span class="arb-emblem" [style.border-color]="cur.elementColorHex">{{ cur.symbol }}</span>
               <div>
-                <h2>{{ isHi() ? cur.hindiName + ' राशि (' + cur.englishName + ')' : cur.englishName + ' — ' + cur.hindiName }}</h2>
+                <h2>{{ isHi() ? cur.hindiName + ' राशि' : cur.englishName }}</h2>
                 <p class="arb-meta">
-                  {{ isHi() ? 'राशि स्वामी:' : 'Lord:' }} <strong>{{ isHi() ? cur.rulerHi : cur.rulerEn }}</strong> •
-                  {{ isHi() ? 'तत्व:' : 'Element:' }} <strong>{{ isHi() ? cur.elementHi : cur.elementEn }}</strong> •
-                  {{ isHi() ? 'नामाक्षर:' : 'Syllables:' }} <span>{{ cur.syllablesHi.join(', ') }}</span>
+                  {{ locale.t('panchang.rashifal.ui.lord2') }} <strong>{{ isHi() ? cur.rulerHi : cur.rulerEn }}</strong> •
+                  {{ locale.t('panchang.rashifal.ui.element') }} <strong>{{ isHi() ? cur.elementHi : cur.elementEn }}</strong> •
+                  {{ locale.t('panchang.rashifal.ui.syllables') }} <span>{{ syllables(cur).join(', ') }}</span>
                 </p>
               </div>
             </div>
             <div class="arb-planets-strip">
               @for (p of dash.planets; track p.key) {
-                <span class="mini-planet" [title]="p.nameEn + ': ' + p.rashiNameEn + ' ' + p.degreeInSign + '°'">
+                <span class="mini-planet" [title]="(isHi() ? p.nameHi + ': ' + p.rashiNameHi : p.nameEn + ': ' + p.rashiNameEn) + ' ' + locale.formatNumber(p.degreeInSign, { maximumFractionDigits: 2 }) + '°'">
                   <i [style.background]="p.colorHex"></i>
-                  {{ isHi() ? p.shortHi : p.shortEn }}: {{ p.degreeInSign.toFixed(0) }}°
+                  {{ isHi() ? p.shortHi : p.shortEn }}: {{ locale.formatNumber(p.degreeInSign, { maximumFractionDigits: 0 }) }}°
                 </span>
               }
             </div>
@@ -236,7 +234,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
 
           <!-- 6. 5-Timeframe Guidance + Mantra & Actionable Do/Avoid -->
           <section class="guidance-card">
-            <div class="timeframe-tabs" role="tablist" [attr.aria-label]="isHi() ? 'राशिफल अवधि' : 'Forecast period'" (keydown)="onTabKeydown($event)">
+            <div class="timeframe-tabs" role="tablist" [attr.aria-label]="locale.t('panchang.rashifal.ui.forecastPeriod')" (keydown)="onTabKeydown($event)">
               @for (tf of timeframeOrder; track tf) {
                 @if (cur.timeframes[tf]; as tabData) {
                   <button
@@ -251,7 +249,7 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
                     [class.active]="activeTimeframe() === tf"
                     (click)="activeTimeframe.set(tf)">
                     {{ isHi() ? tabData.labelHi : tabData.labelEn }}
-                    <span class="tf-badge">{{ tabData.highlightScore }}%</span>
+                    <span class="tf-badge">{{ locale.formatNumber(tabData.highlightScore) }}%</span>
                   </button>
                 }
               }
@@ -264,11 +262,11 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
                   <p class="gb-text">{{ isHi() ? tfData.overviewHi : tfData.overviewEn }}</p>
                   <div class="do-avoid-grid">
                     <div class="da-box good">
-                      <span>✅ {{ isHi() ? 'आज क्या करें (Do)' : 'What To Do' }}</span>
+                      <span>✅ {{ locale.t('panchang.rashifal.ui.whatToDo') }}</span>
                       <p>{{ isHi() ? cur.doHi : cur.doEn }}</p>
                     </div>
                     <div class="da-box warn">
-                      <span>⚠️ {{ isHi() ? 'क्या टालें (Avoid)' : 'What To Avoid' }}</span>
+                      <span>⚠️ {{ locale.t('panchang.rashifal.ui.whatToAvoid') }}</span>
                       <p>{{ isHi() ? cur.avoidHi : cur.avoidEn }}</p>
                     </div>
                   </div>
@@ -276,15 +274,17 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
 
                 <aside class="gb-remedy">
                   <div class="mantra-box">
-                    <span class="mb-kicker">🕉️ {{ isHi() ? 'आज का सिद्ध मंत्र' : 'Sacred Vedic Mantra' }}</span>
+                    <span class="mb-kicker">🕉️ {{ locale.t('panchang.rashifal.ui.sacredVedicMantra') }}</span>
                     <strong class="mb-text">{{ cur.mantra }}</strong>
-                    <small>{{ cur.mantraMeaningEn }}</small>
+                    @if (!isHi()) {
+                      <small>{{ cur.mantraMeaningEn }}</small>
+                    }
                     <button type="button" class="btn-copy-mantra" (click)="copyMantra(cur.mantra)">
-                      {{ copiedMantra() ? (isHi() ? '✓ कॉपी हो गया' : '✓ Copied') : (isHi() ? '📋 मंत्र कॉपी करें' : '📋 Copy Mantra') }}
+                      {{ copiedMantra() ? ('✓ ' + locale.t('panchang.rashifal.ui.copied')) : ('📋 ' + locale.t('panchang.rashifal.ui.copyMantra')) }}
                     </button>
                   </div>
                   <div class="remedy-box">
-                    <span class="mb-kicker">🪔 {{ isHi() ? 'सरल वैदिक उपाय' : 'Simple Remedy' }}</span>
+                    <span class="mb-kicker">🪔 {{ locale.t('panchang.rashifal.ui.simpleRemedy') }}</span>
                     <p>{{ isHi() ? cur.remedyHi : cur.remedyEn }}</p>
                     <small>{{ isHi() ? tfData.adviceHi : tfData.adviceEn }}</small>
                   </div>
@@ -295,8 +295,8 @@ const SAMPLE_NAMES_EN = ['Keshav', 'Aarav', 'Rahul', 'Priya', 'Manish', 'Himansh
         }
       } @else {
         <div class="error-card" role="alert">
-          <p>{{ errorMessage() || (isHi() ? 'राशिफल लोड करने में समस्या आई। कृपया पुनः प्रयास करें।' : 'Could not load Rashifal data. Please retry.') }}</p>
-          <button type="button" class="btn-today" (click)="loadDashboard()">🔄 {{ isHi() ? 'पुनः प्रयास करें' : 'Retry' }}</button>
+          <p>{{ errorMessage() ? (locale.t('panchang.rashifal.ui.couldNotFetchLiveRashifalData')) : (locale.t('panchang.rashifal.ui.couldNotLoadRashifalDataPleaseRetry')) }}</p>
+          <button type="button" class="btn-today" (click)="loadDashboard()">🔄 {{ locale.t('panchang.rashifal.ui.retry') }}</button>
         </div>
       }
 
@@ -803,9 +803,8 @@ export class RashifalComponent implements OnInit {
         error: () => {
           if (requestId !== this.dashboardSeq) return;
           this.dashboard.set(null);
-          this.errorMessage.set(
-            this.isHi() ? 'सर्वर से राशिफल प्राप्त नहीं हो सका।' : 'Could not fetch live Rashifal data.'
-          );
+          // Flag only; the template renders the message in the language active at display time.
+          this.errorMessage.set('fetch-failed');
         }
       });
   }
@@ -863,6 +862,22 @@ export class RashifalComponent implements OnInit {
   today(): void {
     this.selectedDate.set(toLocalDateKey(new Date()));
     this.loadDashboard();
+  }
+
+  /** Name syllables in the active script (falls back to the other list when one is missing). */
+  syllables(r: RashiForecast): string[] {
+    const hi = r.syllablesHi ?? [];
+    const en = r.syllablesEn ?? [];
+    return this.isHi() ? (hi.length ? hi : en) : (en.length ? en : hi);
+  }
+
+  /** The API's method note is English-only ("Sidereal Chandra Rashi (12.34°) • Lahiri Ayanamsa (24.12°)"). */
+  methodNote(note: string): string {
+    if (!this.isHi()) return note;
+    const nums = (note || '').match(/-?\d+(?:\.\d+)?(?=°)/g) ?? [];
+    return nums.length >= 2
+      ? `निरयण चन्द्र राशि (${nums[0]}°) • लाहिरी अयनांश (${nums[1]}°)`
+      : 'निरयण चन्द्र राशि • लाहिरी अयनांश';
   }
 
   shortEn(full: string): string {

@@ -104,4 +104,44 @@ public sealed class CentralLocalizationTests
             Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void MergeBundleEntries_HindiBundle_DoesNotContainCentralEnglishText()
+    {
+        var central = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["panchang.hero.title"] = "English hero from central",
+                ["panchang.only.english"] = "Only in English",
+            },
+            ["hi"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["panchang.nav.rashifal"] = "राशिफल (केंद्रीय)",
+            },
+        };
+
+        var hi = CentralLocalizationService.MergeBundleEntries("hi", central, null);
+        Assert.Equal("दैनिक वैदिक पंचांग एवं शुभ मुहूर्त", hi["panchang.hero.title"]);
+        Assert.Equal("राशिफल (केंद्रीय)", hi["panchang.nav.rashifal"]);
+        Assert.False(hi.ContainsKey("panchang.only.english"));
+
+        var en = CentralLocalizationService.MergeBundleEntries("en", central, null);
+        Assert.Equal("English hero from central", en["panchang.hero.title"]);
+        Assert.Equal("Only in English", en["panchang.only.english"]);
+        Assert.Equal("Today in History", en["panchang.nav.itihaas"]);
+    }
+
+    [Fact]
+    public void MergeBundleEntries_SiteOverridesWinOverCentral()
+    {
+        var central = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["hi"] = new(StringComparer.OrdinalIgnoreCase) { ["panchang.nav.home"] = "केंद्रीय" },
+        };
+        var overrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["panchang.nav.home"] = "साइट" };
+
+        var hi = CentralLocalizationService.MergeBundleEntries("hi", central, overrides);
+        Assert.Equal("साइट", hi["panchang.nav.home"]);
+    }
 }

@@ -41,108 +41,108 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
     <div class="admin-page">
       @if (!auth.isAdmin()) {
         <div class="denied-card">
-          <h1>🛡️ Admin Access Required</h1>
-          <p>Only users holding the <strong>Admin</strong> role can manage Hindu Panchang &amp; Cultural content.</p>
-          <button (click)="auth.loginRedirect()" class="btn-primary">Sign in with SSO</button>
+          <h1>🛡️ {{ locale.t('panchang.adminUi.adminAccessRequired') }}</h1>
+          <p>{{ locale.t('panchang.adminUi.deniedDesc') }}</p>
+          <button (click)="auth.loginRedirect()" class="btn-primary">{{ locale.t('panchang.adminUi.signInWithSso') }}</button>
         </div>
       } @else {
         <!-- Top Admin Hero -->
         <section class="admin-hero">
           <div>
-            <span class="admin-chip">🛡️ Admin-Only Control Plane</span>
-            <h1>🕉️ पंचांगम् &amp; संस्कृति Admin Console</h1>
+            <span class="admin-chip">🛡️ {{ locale.t('panchang.adminUi.adminOnlyControlPlane') }}</span>
+            <h1>🕉️ {{ locale.t('panchang.adminUi.panchangamCultureAdminConsole') }}</h1>
             <p>
-              Manage daily Vedic videos, festivals, Aaj Ka Itihaas incidents, kathas, Sanskrit sutras, date overrides &amp; cities.
+              {{ locale.t('panchang.adminUi.heroDesc') }}
               @if (status(); as st) {
-                <br>Storage: <strong>{{ st.storageMode }}</strong> • Signed in as <strong>{{ st.adminUser }}</strong>
+                <br>{{ locale.t('panchang.adminUi.storage') }} <strong>{{ st.storageMode }}</strong> • {{ locale.t('panchang.adminUi.signedInAs') }} <strong>{{ st.adminUser }}</strong>
               }
             </p>
           </div>
           <div class="hero-actions">
             <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="btn-outline">
-              🌐 Global Website Registry
+              🌐 {{ locale.t('panchang.adminUi.globalWebsiteRegistry') }}
             </a>
             <a [href]="ecosystem.adminPortalUrl() + '/settings'" target="_blank" rel="noopener" class="btn-outline">
-              ⚙️ Central App Config
+              ⚙️ {{ locale.t('panchang.adminUi.centralAppConfig') }}
             </a>
           </div>
         </section>
 
         @if (feedback(); as fb) {
           <div class="feedback-bar" [class.error]="fb.isError">
-            <span>{{ fb.message }}</span>
-            <button type="button" (click)="feedback.set(null)">✕</button>
+            <span>{{ feedbackText(fb) }}</span>
+            <button type="button" (click)="feedback.set(null)" [attr.aria-label]="locale.t('panchang.common.dismiss')">✕</button>
           </div>
         }
 
         @if (loadingData()) {
-          <app-loading-state variant="rows" [count]="3" label="Loading Admin Console data & ecosystem channels…" />
+          <app-loading-state variant="rows" [count]="3" [label]="locale.t('panchang.adminUi.loading')" />
         }
 
         <!-- Tab Navigation -->
-        <nav class="tab-bar" aria-label="Admin sections">
+        <nav class="tab-bar" [attr.aria-label]="locale.t('panchang.adminUi.adminSections')">
           <button type="button" [class.active]="activeTab() === 'videos'" [attr.aria-pressed]="activeTab() === 'videos'" (click)="activeTab.set('videos')">
-            🎥 Videos ({{ videos().length }})
+            🎥 {{ locale.tf('panchang.adminUi.tabVideos', { n: videos().length }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'festivals'" [attr.aria-pressed]="activeTab() === 'festivals'" (click)="activeTab.set('festivals')">
-            🪔 Festivals ({{ festivals().length }}) &amp; Kit ({{ kits().length }})
+            🪔 {{ locale.tf('panchang.adminUi.tabFestivals', { n: festivals().length, kits: kits().length }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'history'" [attr.aria-pressed]="activeTab() === 'history'" (click)="activeTab.set('history')">
-            📜 Itihaas ({{ incidents().length }}) &amp; Kathas ({{ kathas().length }})
+            📜 {{ locale.tf('panchang.adminUi.tabHistory', { n: incidents().length, kathas: kathas().length }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'sutras'" [attr.aria-pressed]="activeTab() === 'sutras'" (click)="activeTab.set('sutras')">
-            🕉️ Sutras &amp; Overrides
+            🕉️ {{ locale.t('panchang.adminUi.sutrasOverrides') }}
           </button>
           <button type="button" [class.active]="activeTab() === 'cities'" [attr.aria-pressed]="activeTab() === 'cities'" (click)="activeTab.set('cities')">
-            📍 Cities ({{ cities().length }})
+            📍 {{ locale.tf('panchang.adminUi.tabCities', { n: cities().length }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'site'" [attr.aria-pressed]="activeTab() === 'site'" (click)="openSiteTab()">
-            ⚙️ Site &amp; Global Config
+            ⚙️ {{ locale.t('panchang.adminUi.siteGlobalConfig') }}
           </button>
         </nav>
 
         <!-- TAB 1: SPIRITUAL VIDEOS -->
         @if (activeTab() === 'videos') {
           <section class="panel">
-            <h2>{{ videoForm.id ? 'Edit Video' : 'Publish Spiritual / Rashifal Video' }}</h2>
+            <h2>{{ videoForm.id ? locale.t('panchang.adminUi.editVideo') : locale.t('panchang.adminUi.publishVideo') }}</h2>
             <div class="form-grid">
-              <div class="field field-wide"><label>Video Title</label><input aria-label="Video Title" [(ngModel)]="videoForm.title" placeholder="आज का दैनिक पंचांग एवं राशिफल" /></div>
-              <div class="field"><label>YouTube URL</label><input aria-label="YouTube URL" [(ngModel)]="videoForm.youTubeUrl" placeholder="https://www.youtube.com/watch?v=..." /></div>
-              <div class="field"><label>YouTube Video ID (auto if blank)</label><input aria-label="YouTube Video ID (auto if blank)" [(ngModel)]="videoForm.youTubeVideoId" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.videoTitle') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.videoTitle')" [(ngModel)]="videoForm.title" [placeholder]="locale.t('panchang.adminUi.videoTitlePlaceholder')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.youtubeUrl') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.youtubeUrl')" [(ngModel)]="videoForm.youTubeUrl" placeholder="https://www.youtube.com/watch?v=..." /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.youtubeVideoIdAutoIfBlank') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.youtubeVideoIdAutoIfBlank')" [(ngModel)]="videoForm.youTubeVideoId" /></div>
               <div class="field">
-                <label>Category</label>
-                <select aria-label="Category" [(ngModel)]="videoForm.category">
+                <label>{{ locale.t('panchang.adminUi.category') }}</label>
+                <select [attr.aria-label]="locale.t('panchang.adminUi.category')" [(ngModel)]="videoForm.category">
                   @for (cat of siteForm.videoCategories; track cat) {
                     <option [value]="cat">{{ cat }}</option>
                   }
                 </select>
               </div>
-              <div class="field"><label>Duration (mm:ss)</label><input aria-label="Duration (mm:ss)" [(ngModel)]="videoForm.durationMinutes" placeholder="14:20" /></div>
-              <div class="field"><label>Channel Name</label><input aria-label="Channel Name" [(ngModel)]="videoForm.channelName" /></div>
-              <div class="field"><label>Channel URL</label><input aria-label="Channel URL" [(ngModel)]="videoForm.channelUrl" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.durationMmSs') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.durationMmSs')" [(ngModel)]="videoForm.durationMinutes" placeholder="14:20" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.channelName') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.channelName')" [(ngModel)]="videoForm.channelName" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.channelUrl') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.channelUrl')" [(ngModel)]="videoForm.channelUrl" /></div>
               <div class="field checkbox-field">
-                <label><input type="checkbox" [(ngModel)]="videoForm.isFeaturedDailyVideo" /> Feature as Today's Primary Broadcast</label>
+                <label><input type="checkbox" [(ngModel)]="videoForm.isFeaturedDailyVideo" /> {{ locale.t('panchang.adminUi.featureAsTodaySPrimaryBroadcast') }}</label>
               </div>
-              <div class="field field-wide"><label>Description</label><textarea aria-label="Description" rows="2" [(ngModel)]="videoForm.description"></textarea></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.description') }}</label><textarea [attr.aria-label]="locale.t('panchang.adminUi.description')" rows="2" [(ngModel)]="videoForm.description"></textarea></div>
             </div>
             <div class="sync-panel">
               <div class="sync-header">
                 <div>
-                  <h3>📡 Central Channel &amp; Live YouTube Feed Automation</h3>
-                  <p>Pulls enabled Panchang channels from Central Config and imports live YouTube videos via RSS / API v3.</p>
+                  <h3>📡 {{ locale.t('panchang.adminUi.centralChannelLiveYoutubeFeedAutomation') }}</h3>
+                  <p>{{ locale.t('panchang.adminUi.pullsEnabledPanchangChannelsFromCentralConfigAnd') }}</p>
                 </div>
                 <div class="sync-actions">
                   <button type="button" (click)="syncNow()" [disabled]="syncing()" class="btn-primary">
-                    {{ syncing() ? '⏳ Syncing Live Feeds...' : '🔄 Sync Central Channels & Live Videos' }}
+                    {{ syncing() ? '⏳ ' + locale.t('panchang.adminUi.syncingLiveFeeds') : '🔄 ' + locale.t('panchang.adminUi.syncCentralChannels') }}
                   </button>
-                  <button type="button" (click)="purgeLegacy()" class="btn-secondary">🧹 Purge Demo Videos</button>
-                  <button type="button" (click)="exportBackup()" class="btn-secondary">⬇️ Export JSON Backup</button>
+                  <button type="button" (click)="purgeLegacy()" class="btn-secondary">🧹 {{ locale.t('panchang.adminUi.purgeDemoVideos') }}</button>
+                  <button type="button" (click)="exportBackup()" class="btn-secondary">⬇️ {{ locale.t('panchang.adminUi.exportJsonBackup') }}</button>
                 </div>
               </div>
 
               @if (lastSync(); as sum) {
                 <div class="sync-summary-pill">
-                  ✅ Synced {{ sum.channelsSynced }} channel(s), {{ sum.videosSynced }} video(s), purged {{ sum.legacyVideosPurged }} demo row(s)
+                  ✅ {{ locale.tf('panchang.adminUi.syncSummary', { channels: sum.channelsSynced, videos: sum.videosSynced, purged: sum.legacyVideosPurged }) }}
                   @if (sum.warnings.length > 0) {
                     <span>• ⚠️ {{ sum.warnings.join(' | ') }}</span>
                   }
@@ -151,54 +151,54 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
 
               <div class="integration-form">
                 <div class="field">
-                  <label>YouTube Data API v3 Key (Central Admin)</label>
+                  <label>{{ locale.t('panchang.adminUi.youtubeDataApiV3KeyCentralAdmin') }}</label>
                   <div class="central-status-box">
                     @if (integrations()?.youTubeKeyManagedByCentral) {
-                      <span class="status-pill ok">✓ Active from Central Admin ({{ integrations()!.maskedYouTubeApiKey }})</span>
+                      <span class="status-pill ok">✓ {{ locale.t('panchang.adminUi.activeFromCentral') }} ({{ integrations()!.maskedYouTubeApiKey }})</span>
                     } @else if (integrations()?.hasYouTubeApiKey) {
-                      <span class="status-pill ok">✓ Active from {{ integrations()?.integrationSource }} ({{ integrations()!.maskedYouTubeApiKey }})</span>
+                      <span class="status-pill ok">✓ {{ locale.tf('panchang.adminUi.activeFrom', { source: integrations()?.integrationSource }) }} ({{ integrations()!.maskedYouTubeApiKey }})</span>
                     } @else {
-                      <span class="status-pill muted">Keyless RSS active — optional API key not set</span>
+                      <span class="status-pill muted">{{ locale.t('panchang.adminUi.keylessRssActiveOptionalApiKeyNotSet') }}</span>
                     }
                     <a [href]="ecosystem.adminPortalUrl() + '/settings?tab=integrations'" target="_blank" rel="noopener" class="central-link">
-                      Manage Shared Keys in Central Admin &rarr;
+                      {{ locale.t('panchang.adminUi.manageSharedKeysInCentralAdmin') }}
                     </a>
                   </div>
                 </div>
                 <div class="field">
-                  <label>Central Config API URL</label>
-                  <input aria-label="Central Config API URL" [(ngModel)]="centralUrlInput" placeholder="https://id.keshavsingh.in/api/config" />
+                  <label>{{ locale.t('panchang.adminUi.centralConfigApiUrl') }}</label>
+                  <input [attr.aria-label]="locale.t('panchang.adminUi.centralConfigApiUrl')" [(ngModel)]="centralUrlInput" placeholder="https://id.keshavsingh.in/api/config" />
                 </div>
                 <div class="field checkbox-field">
-                  <label><input type="checkbox" [(ngModel)]="autoSyncOnStartup" /> Auto-sync on Backend Startup</label>
+                  <label><input type="checkbox" [(ngModel)]="autoSyncOnStartup" /> {{ locale.t('panchang.adminUi.autoSyncOnBackendStartup') }}</label>
                 </div>
                 <div class="btn-row">
-                  <button type="button" (click)="saveIntegrations(false)" class="btn-primary">💾 Save Sync Settings</button>
+                  <button type="button" (click)="saveIntegrations(false)" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveSyncSettings') }}</button>
                   @if (integrations()?.integrationSource === 'local') {
-                    <button type="button" (click)="saveIntegrations(true)" class="btn-sm danger">Clear Legacy Local Key</button>
+                    <button type="button" (click)="saveIntegrations(true)" class="btn-sm danger">{{ locale.t('panchang.adminUi.clearLegacyLocalKey') }}</button>
                   }
                 </div>
               </div>
             </div>
 
             <div class="btn-row">
-              <button (click)="saveVideo()" class="btn-primary">💾 Save Video</button>
-              <button (click)="videoForm = emptyVideo()" class="btn-secondary">Reset</button>
+              <button (click)="saveVideo()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveVideo') }}</button>
+              <button (click)="videoForm = emptyVideo()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Title</th><th>Category</th><th>Featured</th><th>Views</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.title') }}</th><th>{{ locale.t('panchang.adminUi.category') }}</th><th>{{ locale.t('panchang.adminUi.featured') }}</th><th>{{ locale.t('panchang.adminUi.views') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (v of videos(); track v.id) {
                     <tr>
                       <td><strong>{{ v.title }}</strong><br><small>{{ v.youTubeUrl }}</small></td>
                       <td>{{ v.category }}</td>
-                      <td>{{ v.isFeaturedDailyVideo ? '⭐ Featured' : '—' }}</td>
-                      <td>{{ v.viewCount | number }}</td>
+                      <td>{{ v.isFeaturedDailyVideo ? '⭐ ' + locale.t('panchang.adminUi.featured') : '—' }}</td>
+                      <td>{{ locale.formatNumber(v.viewCount) }}</td>
                       <td class="act-cell">
-                        <button (click)="editVideo(v)" class="btn-sm">Edit</button>
-                        <button (click)="removeVideo(v.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editVideo(v)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeVideo(v.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -211,35 +211,35 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
         <!-- TAB 2: FESTIVALS & DEVOTIONAL KIT -->
         @if (activeTab() === 'festivals') {
           <section class="panel">
-            <h2>{{ festivalForm.id ? 'Edit Festival' : 'Add Upcoming Festival / Vrat' }}</h2>
+            <h2>{{ festivalForm.id ? locale.t('panchang.adminUi.editFestival') : locale.t('panchang.adminUi.addFestival') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Hindi Name</label><input aria-label="Hindi Name" [(ngModel)]="festivalForm.nameHindi" placeholder="देवउठनी एकादशी" /></div>
-              <div class="field"><label>English Name</label><input aria-label="English Name" [(ngModel)]="festivalForm.nameEnglish" placeholder="Devutthana Ekadashi" /></div>
-              <div class="field"><label>Date</label><input aria-label="Date" type="date" [(ngModel)]="festivalDateInput" /></div>
-              <div class="field"><label>Vedic Month</label><input aria-label="Vedic Month" [(ngModel)]="festivalForm.monthVedic" placeholder="Kartika" /></div>
-              <div class="field"><label>Tithi</label><input aria-label="Tithi" [(ngModel)]="festivalForm.tithi" placeholder="Shukla Ekadashi" /></div>
-              <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="festivalForm.isMajorFestival" /> Major Festival</label></div>
-              <div class="field field-wide"><label>Description</label><textarea aria-label="Description" rows="2" [(ngModel)]="festivalForm.description"></textarea></div>
-              <div class="field field-wide"><label>Rituals &amp; Puja Vidhi</label><textarea aria-label="Rituals &amp; Puja Vidhi" rows="2" [(ngModel)]="festivalForm.ritualsAndPujaVidhi"></textarea></div>
-              <div class="field field-wide"><label>Fasting Rules</label><input aria-label="Fasting Rules" [(ngModel)]="festivalForm.fastingRules" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.hindiName') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.hindiName')" [(ngModel)]="festivalForm.nameHindi" placeholder="देवउठनी एकादशी" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.englishName') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.englishName')" [(ngModel)]="festivalForm.nameEnglish" placeholder="Devutthana Ekadashi" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.date') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.date')" type="date" [(ngModel)]="festivalDateInput" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.vedicMonth') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.vedicMonth')" [(ngModel)]="festivalForm.monthVedic" placeholder="Kartika" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.tithi') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.tithi')" [(ngModel)]="festivalForm.tithi" placeholder="Shukla Ekadashi" /></div>
+              <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="festivalForm.isMajorFestival" /> {{ locale.t('panchang.adminUi.majorFestival') }}</label></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.description') }}</label><textarea [attr.aria-label]="locale.t('panchang.adminUi.description')" rows="2" [(ngModel)]="festivalForm.description"></textarea></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.ritualsPujaVidhi') }}</label><textarea [attr.aria-label]="locale.t('panchang.adminUi.ritualsPujaVidhi')" rows="2" [(ngModel)]="festivalForm.ritualsAndPujaVidhi"></textarea></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.fastingRules') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.fastingRules')" [(ngModel)]="festivalForm.fastingRules" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveFestival()" class="btn-primary">💾 Save Festival</button>
-              <button (click)="resetFestivalForm()" class="btn-secondary">Reset</button>
+              <button (click)="saveFestival()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveFestival') }}</button>
+              <button (click)="resetFestivalForm()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Festival</th><th>Date</th><th>Month / Tithi</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.festival') }}</th><th>{{ locale.t('panchang.adminUi.date') }}</th><th>{{ locale.t('panchang.adminUi.monthTithi') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (f of festivals(); track f.id) {
                     <tr>
                       <td><strong>{{ f.nameHindi }}</strong><br><small>{{ f.nameEnglish }}</small></td>
-                      <td>{{ f.date | date:'mediumDate' }}</td>
+                      <td>{{ locale.formatDate(f.date) }}</td>
                       <td>{{ f.monthVedic }} • {{ f.tithi }}</td>
                       <td class="act-cell">
-                        <button (click)="editFestival(f)" class="btn-sm">Edit</button>
-                        <button (click)="removeFestival(f.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editFestival(f)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeFestival(f.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -248,24 +248,24 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
             </div>
 
             <hr class="divider" />
-            <h2>{{ kitForm.id ? 'Edit Devotional Kit Item' : 'Add Devotional Samagri Kit Item' }}</h2>
+            <h2>{{ kitForm.id ? locale.t('panchang.adminUi.editKit') : locale.t('panchang.adminUi.addKit') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Icon</label><input aria-label="Icon" [(ngModel)]="kitForm.icon" placeholder="🪔" /></div>
-              <div class="field"><label>Title</label><input aria-label="Title" [(ngModel)]="kitForm.title" /></div>
-              <div class="field"><label>Button Label</label><input aria-label="Button Label" [(ngModel)]="kitForm.actionLabel" /></div>
-              <div class="field"><label>External / Destination URL</label><input aria-label="External / Destination URL" [(ngModel)]="kitForm.externalUrl" /></div>
-              <div class="field"><label>Sort Order</label><input aria-label="Sort Order" type="number" [(ngModel)]="kitForm.sortOrder" /></div>
-              <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="kitForm.isActive" /> Active</label></div>
-              <div class="field field-wide"><label>Description</label><input aria-label="Description" [(ngModel)]="kitForm.description" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.icon') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.icon')" [(ngModel)]="kitForm.icon" placeholder="🪔" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.title') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.title')" [(ngModel)]="kitForm.title" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.buttonLabel') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.buttonLabel')" [(ngModel)]="kitForm.actionLabel" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.externalDestinationUrl') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.externalDestinationUrl')" [(ngModel)]="kitForm.externalUrl" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sortOrder') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sortOrder')" type="number" [(ngModel)]="kitForm.sortOrder" /></div>
+              <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="kitForm.isActive" /> {{ locale.t('panchang.adminUi.active') }}</label></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.description') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.description')" [(ngModel)]="kitForm.description" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveKit()" class="btn-primary">💾 Save Kit Item</button>
-              <button (click)="kitForm = emptyKit()" class="btn-secondary">Reset</button>
+              <button (click)="saveKit()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveKitItem') }}</button>
+              <button (click)="kitForm = emptyKit()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Item</th><th>URL</th><th>Order</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.item') }}</th><th>{{ locale.t('panchang.adminUi.url') }}</th><th>{{ locale.t('panchang.adminUi.order') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (k of kits(); track k.id) {
                     <tr>
@@ -273,8 +273,8 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
                       <td><small>{{ k.externalUrl }}</small></td>
                       <td>{{ k.sortOrder }}</td>
                       <td class="act-cell">
-                        <button (click)="editKit(k)" class="btn-sm">Edit</button>
-                        <button (click)="removeKit(k.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editKit(k)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeKit(k.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -287,23 +287,23 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
         <!-- TAB 3: AAJ KA ITIHAAS & DAILY KATHAS -->
         @if (activeTab() === 'history') {
           <section class="panel">
-            <h2>{{ incidentForm.id ? 'Edit Historical Incident' : 'Add Historical Incident (Aaj Ka Itihaas)' }}</h2>
+            <h2>{{ incidentForm.id ? locale.t('panchang.adminUi.editIncident') : locale.t('panchang.adminUi.addIncident') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Date Key (MM-dd)</label><input aria-label="Date Key (MM-dd)" [(ngModel)]="incidentForm.dateKey" placeholder="11-13" /></div>
-              <div class="field"><label>Year</label><input aria-label="Year" type="number" [(ngModel)]="incidentForm.year" /></div>
-              <div class="field"><label>Category</label><input aria-label="Category" [(ngModel)]="incidentForm.category" placeholder="Indian History" /></div>
-              <div class="field"><label>Title</label><input aria-label="Title" [(ngModel)]="incidentForm.title" /></div>
-              <div class="field field-wide"><label>Description</label><textarea aria-label="Description" rows="2" [(ngModel)]="incidentForm.description"></textarea></div>
-              <div class="field field-wide"><label>Cultural Significance</label><input aria-label="Cultural Significance" [(ngModel)]="incidentForm.culturalSignificance" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.dateKeyMmDd') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.dateKeyMmDd')" [(ngModel)]="incidentForm.dateKey" placeholder="11-13" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.year') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.year')" type="number" [(ngModel)]="incidentForm.year" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.category') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.category')" [(ngModel)]="incidentForm.category" [placeholder]="locale.t('panchang.adminUi.indianHistory')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.title') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.title')" [(ngModel)]="incidentForm.title" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.description') }}</label><textarea [attr.aria-label]="locale.t('panchang.adminUi.description')" rows="2" [(ngModel)]="incidentForm.description"></textarea></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.culturalSignificance') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.culturalSignificance')" [(ngModel)]="incidentForm.culturalSignificance" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveIncident()" class="btn-primary">💾 Save Incident</button>
-              <button (click)="incidentForm = emptyIncident()" class="btn-secondary">Reset</button>
+              <button (click)="saveIncident()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveIncident') }}</button>
+              <button (click)="incidentForm = emptyIncident()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Date / Year</th><th>Title</th><th>Category</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.dateYear') }}</th><th>{{ locale.t('panchang.adminUi.title') }}</th><th>{{ locale.t('panchang.adminUi.category') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (inc of incidents(); track inc.id) {
                     <tr>
@@ -311,8 +311,8 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
                       <td><strong>{{ inc.title }}</strong></td>
                       <td>{{ inc.category }}</td>
                       <td class="act-cell">
-                        <button (click)="editIncident(inc)" class="btn-sm">Edit</button>
-                        <button (click)="removeIncident(inc.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editIncident(inc)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeIncident(inc.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -321,30 +321,30 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
             </div>
 
             <hr class="divider" />
-            <h2>{{ kathaForm.id ? 'Edit Daily Katha' : 'Add Daily Pauranik Katha' }}</h2>
+            <h2>{{ kathaForm.id ? locale.t('panchang.adminUi.editKatha') : locale.t('panchang.adminUi.addKatha') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Title</label><input aria-label="Title" [(ngModel)]="kathaForm.title" /></div>
-              <div class="field"><label>Deity / Sage</label><input aria-label="Deity / Sage" [(ngModel)]="kathaForm.deityOrSage" /></div>
-              <div class="field field-wide"><label>Story Summary</label><textarea aria-label="Story Summary" rows="2" [(ngModel)]="kathaForm.storySummary"></textarea></div>
-              <div class="field"><label>Moral Teaching</label><input aria-label="Moral Teaching" [(ngModel)]="kathaForm.moralTeaching" /></div>
-              <div class="field"><label>Sanskrit Mantra</label><input aria-label="Sanskrit Mantra" [(ngModel)]="kathaForm.sanskritMantra" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.title') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.title')" [(ngModel)]="kathaForm.title" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.deitySage') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.deitySage')" [(ngModel)]="kathaForm.deityOrSage" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.storySummary') }}</label><textarea [attr.aria-label]="locale.t('panchang.adminUi.storySummary')" rows="2" [(ngModel)]="kathaForm.storySummary"></textarea></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.moralTeaching') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.moralTeaching')" [(ngModel)]="kathaForm.moralTeaching" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sanskritMantra') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sanskritMantra')" [(ngModel)]="kathaForm.sanskritMantra" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveKatha()" class="btn-primary">💾 Save Katha</button>
-              <button (click)="kathaForm = emptyKatha()" class="btn-secondary">Reset</button>
+              <button (click)="saveKatha()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveKatha') }}</button>
+              <button (click)="kathaForm = emptyKatha()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Katha</th><th>Deity / Sage</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.katha') }}</th><th>{{ locale.t('panchang.adminUi.deitySage') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (k of kathas(); track k.id) {
                     <tr>
                       <td><strong>{{ k.title }}</strong></td>
                       <td>{{ k.deityOrSage }}</td>
                       <td class="act-cell">
-                        <button (click)="editKatha(k)" class="btn-sm">Edit</button>
-                        <button (click)="removeKatha(k.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editKatha(k)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeKatha(k.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -357,28 +357,28 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
         <!-- TAB 4: SUTRAS & PANCHANG OVERRIDES -->
         @if (activeTab() === 'sutras') {
           <section class="panel">
-            <h2>{{ sutraForm.id ? 'Edit Sanskrit Sutra' : 'Add Daily Sanskrit Sutra' }}</h2>
+            <h2>{{ sutraForm.id ? locale.t('panchang.adminUi.editSutra') : locale.t('panchang.adminUi.addSutra') }}</h2>
             <div class="form-grid">
-              <div class="field field-wide"><label>Sanskrit Shloka</label><input aria-label="Sanskrit Shloka" [(ngModel)]="sutraForm.sanskritText" /></div>
-              <div class="field field-wide"><label>English Meaning</label><input aria-label="English Meaning" [(ngModel)]="sutraForm.englishMeaning" /></div>
-              <div class="field"><label>Source Scripture</label><input aria-label="Source Scripture" [(ngModel)]="sutraForm.source" placeholder="Bhagavad Gita" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.sanskritShloka') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sanskritShloka')" [(ngModel)]="sutraForm.sanskritText" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.englishMeaning') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.englishMeaning')" [(ngModel)]="sutraForm.englishMeaning" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sourceScripture') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sourceScripture')" [(ngModel)]="sutraForm.source" placeholder="Bhagavad Gita" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveSutra()" class="btn-primary">💾 Save Sutra</button>
-              <button (click)="sutraForm = emptySutra()" class="btn-secondary">Reset</button>
+              <button (click)="saveSutra()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveSutra') }}</button>
+              <button (click)="sutraForm = emptySutra()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Shloka</th><th>Source</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.shloka') }}</th><th>{{ locale.t('panchang.adminUi.source') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (s of sutras(); track s.id) {
                     <tr>
                       <td><strong>{{ s.sanskritText }}</strong><br><small>{{ s.englishMeaning }}</small></td>
                       <td>{{ s.source }}</td>
                       <td class="act-cell">
-                        <button (click)="editSutra(s)" class="btn-sm">Edit</button>
-                        <button (click)="removeSutra(s.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editSutra(s)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeSutra(s.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -387,21 +387,21 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
             </div>
 
             <hr class="divider" />
-            <h2>Per-Date Panchang Overrides (Custom Vrat, Tithi, Nakshatra or Sutra)</h2>
+            <h2>{{ locale.t('panchang.adminUi.perDatePanchangOverridesCustomVratTithiNakshatra') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Date (yyyy-MM-dd)</label><input aria-label="Date (yyyy-MM-dd)" type="date" [(ngModel)]="overrideForm.dateKey" /></div>
-              <div class="field"><label>Custom Tithi (optional)</label><input aria-label="Custom Tithi (optional)" [(ngModel)]="overrideForm.customTithi" /></div>
-              <div class="field"><label>Custom Nakshatra (optional)</label><input aria-label="Custom Nakshatra (optional)" [(ngModel)]="overrideForm.customNakshatra" /></div>
-              <div class="field"><label>Special Vrat / Event Note</label><input aria-label="Special Vrat / Event Note" [(ngModel)]="overrideForm.specialVratOrEvent" /></div>
-              <div class="field field-wide"><label>Custom Sutra (optional)</label><input aria-label="Custom Sutra (optional)" [(ngModel)]="overrideForm.customSutra" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.dateYyyyMmDd') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.dateYyyyMmDd')" type="date" [(ngModel)]="overrideForm.dateKey" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.customTithiOptional') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.customTithiOptional')" [(ngModel)]="overrideForm.customTithi" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.customNakshatraOptional') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.customNakshatraOptional')" [(ngModel)]="overrideForm.customNakshatra" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.specialVratEventNote') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.specialVratEventNote')" [(ngModel)]="overrideForm.specialVratOrEvent" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.customSutraOptional') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.customSutraOptional')" [(ngModel)]="overrideForm.customSutra" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveOverride()" class="btn-primary">💾 Save Date Override</button>
+              <button (click)="saveOverride()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveDateOverride') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>Date</th><th>Custom Tithi</th><th>Event Note</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.date') }}</th><th>{{ locale.t('panchang.adminUi.customTithi') }}</th><th>{{ locale.t('panchang.adminUi.eventNote') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (ov of overrides(); track ov.dateKey) {
                     <tr>
@@ -409,8 +409,8 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
                       <td>{{ ov.customTithi || '—' }}</td>
                       <td>{{ ov.specialVratOrEvent || '—' }}</td>
                       <td class="act-cell">
-                        <button (click)="editOverride(ov)" class="btn-sm">Edit</button>
-                        <button (click)="removeOverride(ov.dateKey)" class="btn-sm danger">Delete</button>
+                        <button (click)="editOverride(ov)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeOverride(ov.dateKey)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -423,34 +423,34 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
         <!-- TAB 5: CITIES CRUD -->
         @if (activeTab() === 'cities') {
           <section class="panel">
-            <h2>{{ cityForm.id ? 'Edit Panchang City' : 'Add City for Solar Muhurat Calculation' }}</h2>
+            <h2>{{ cityForm.id ? locale.t('panchang.adminUi.editCity') : locale.t('panchang.adminUi.addCity') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>City Key Name</label><input aria-label="City Key Name" [(ngModel)]="cityForm.name" placeholder="Ujjain, India" /></div>
-              <div class="field"><label>Display Label (Hindi/English)</label><input aria-label="Display Label (Hindi/English)" [(ngModel)]="cityForm.labelHindi" placeholder="उज्जैन (Ujjain)" /></div>
-              <div class="field"><label>Country</label><input aria-label="Country" [(ngModel)]="cityForm.country" placeholder="India" /></div>
-              <div class="field"><label>Latitude</label><input aria-label="Latitude" type="number" step="0.0001" [(ngModel)]="cityForm.latitude" /></div>
-              <div class="field"><label>Longitude</label><input aria-label="Longitude" type="number" step="0.0001" [(ngModel)]="cityForm.longitude" /></div>
-              <div class="field"><label>Timezone Offset (hrs)</label><input aria-label="Timezone Offset (hrs)" type="number" step="0.5" [(ngModel)]="cityForm.timezoneOffsetHours" /></div>
-              <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="cityForm.isActive" /> Active in Dropdown</label></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.cityKeyName') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.cityKeyName')" [(ngModel)]="cityForm.name" placeholder="Ujjain, India" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.displayLabelHindiEnglish') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.displayLabelHindiEnglish')" [(ngModel)]="cityForm.labelHindi" [placeholder]="locale.t('panchang.adminUi.cityLabelPlaceholder')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.country') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.country')" [(ngModel)]="cityForm.country" [placeholder]="locale.t('panchang.adminUi.india')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.latitude') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.latitude')" type="number" step="0.0001" [(ngModel)]="cityForm.latitude" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.longitude') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.longitude')" type="number" step="0.0001" [(ngModel)]="cityForm.longitude" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.timezoneOffsetHrs') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.timezoneOffsetHrs')" type="number" step="0.5" [(ngModel)]="cityForm.timezoneOffsetHours" /></div>
+              <div class="field checkbox-field"><label><input type="checkbox" [(ngModel)]="cityForm.isActive" /> {{ locale.t('panchang.adminUi.activeInDropdown') }}</label></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveCity()" class="btn-primary">💾 Save City</button>
-              <button (click)="cityForm = emptyCity()" class="btn-secondary">Reset</button>
+              <button (click)="saveCity()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveCity') }}</button>
+              <button (click)="cityForm = emptyCity()" class="btn-secondary">{{ locale.t('panchang.adminUi.reset') }}</button>
             </div>
 
             <div class="table-wrap">
               <table class="admin-table">
-                <thead><tr><th>City</th><th>Coordinates</th><th>TZ Offset</th><th>Status</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{{ locale.t('panchang.adminUi.city') }}</th><th>{{ locale.t('panchang.adminUi.coordinates') }}</th><th>{{ locale.t('panchang.adminUi.tzOffset') }}</th><th>{{ locale.t('panchang.adminUi.status') }}</th><th>{{ locale.t('panchang.adminUi.actions') }}</th></tr></thead>
                 <tbody>
                   @for (c of cities(); track c.id) {
                     <tr>
                       <td><strong>{{ c.labelHindi }}</strong><br><small>{{ c.name }}</small></td>
                       <td>{{ c.latitude }}, {{ c.longitude }}</td>
-                      <td>UTC {{ c.timezoneOffsetHours >= 0 ? '+' : '' }}{{ c.timezoneOffsetHours }}</td>
-                      <td>{{ c.isActive ? 'Active' : 'Hidden' }}</td>
+                      <td>UTC {{ c.timezoneOffsetHours >= 0 ? '+' : '' }}{{ locale.formatNumber(c.timezoneOffsetHours) }}</td>
+                      <td>{{ c.isActive ? locale.t('panchang.adminUi.active') : locale.t('panchang.adminUi.hidden') }}</td>
                       <td class="act-cell">
-                        <button (click)="editCity(c)" class="btn-sm">Edit</button>
-                        <button (click)="removeCity(c.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editCity(c)" class="btn-sm">{{ locale.t('panchang.adminUi.edit') }}</button>
+                        <button (click)="removeCity(c.id)" class="btn-sm danger">{{ locale.t('panchang.adminUi.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -463,145 +463,143 @@ type AdminTab = 'videos' | 'festivals' | 'history' | 'sutras' | 'cities' | 'site
         <!-- TAB 6: SITE CONFIG & CENTRAL GLOBAL ECOSYSTEM -->
         @if (activeTab() === 'site') {
           <section class="panel">
-            <h2>Panchang App Configuration</h2>
+            <h2>{{ locale.t('panchang.adminUi.panchangAppConfiguration') }}</h2>
             <div class="form-grid">
-              <div class="field"><label>Site Title (Hindi)</label><input aria-label="Site Title (Hindi)" [(ngModel)]="siteForm.siteNameHindi" /></div>
-              <div class="field"><label>Site Subtitle</label><input aria-label="Site Subtitle" [(ngModel)]="siteForm.siteSubtitle" /></div>
-              <div class="field"><label>Default City</label><input aria-label="Default City" [(ngModel)]="siteForm.defaultCityName" /></div>
-              <div class="field"><label>Broadcast Channel Name</label><input aria-label="Broadcast Channel Name" [(ngModel)]="siteForm.broadcastChannelName" /></div>
-              <div class="field"><label>Broadcast YouTube URL</label><input aria-label="Broadcast YouTube URL" [(ngModel)]="siteForm.broadcastChannelUrl" /></div>
-              <div class="field field-wide"><label>Video Categories (comma separated)</label><input aria-label="Video Categories (comma separated)" [(ngModel)]="categoriesCsv" /></div>
-              <div class="field field-wide"><label>Daily Broadcast Banner</label><textarea aria-label="Daily Broadcast Banner" rows="2" [(ngModel)]="siteForm.dailyBroadcastBanner"></textarea></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.siteTitleHindi') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.siteTitleHindi')" [(ngModel)]="siteForm.siteNameHindi" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.siteSubtitle') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.siteSubtitle')" [(ngModel)]="siteForm.siteSubtitle" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.defaultCity') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.defaultCity')" [(ngModel)]="siteForm.defaultCityName" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.broadcastChannelName') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.broadcastChannelName')" [(ngModel)]="siteForm.broadcastChannelName" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.broadcastYoutubeUrl') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.broadcastYoutubeUrl')" [(ngModel)]="siteForm.broadcastChannelUrl" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.videoCategoriesCommaSeparated') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.videoCategoriesCommaSeparated')" [(ngModel)]="categoriesCsv" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.dailyBroadcastBanner') }}</label><textarea [attr.aria-label]="locale.t('panchang.adminUi.dailyBroadcastBanner')" rows="2" [(ngModel)]="siteForm.dailyBroadcastBanner"></textarea></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveSiteConfig()" class="btn-primary">💾 Save Panchang &amp; Ad Config</button>
+              <button (click)="saveSiteConfig()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.savePanchangAdConfig') }}</button>
             </div>
 
             <hr class="divider" />
-            <h2>💰 Google AdSense &amp; Sponsor Monetization</h2>
+            <h2>💰 {{ locale.t('panchang.adminUi.googleAdsenseSponsorMonetization') }}</h2>
             <p class="muted">
-              AdSense Publisher ID (<code>ca-pub-...</code>) is managed centrally across all apps; configure Panchang-specific slot IDs and sponsor fallbacks here.
-              Unconfigured slots stay completely hidden.
+              {{ locale.t('panchang.adminUi.adsenseNote') }}
             </p>
             <div class="form-grid">
               <div class="field field-wide">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="adsForm.adsEnabled" />
-                  <span>Enable Google AdSense Slots Across Panchang Hub</span>
+                  <span>{{ locale.t('panchang.adminUi.enableGoogleAdsenseSlotsAcrossPanchangHub') }}</span>
                 </label>
               </div>
               <div class="field">
-                <label>AdSense Publisher ID (Central Admin)</label>
+                <label>{{ locale.t('panchang.adminUi.adsensePublisherIdCentralAdmin') }}</label>
                 <div class="central-status-box">
                   @if (integrations()?.centralAdSenseConfigured || adsForm.adSenseClientId) {
                     <span class="status-pill ok">✓ {{ integrations()?.centralAdSenseClientId || adsForm.adSenseClientId }}</span>
                   } @else {
-                    <span class="status-pill muted">Not configured in Central Admin</span>
+                    <span class="status-pill muted">{{ locale.t('panchang.adminUi.notConfiguredInCentralAdmin') }}</span>
                   }
                   <a [href]="ecosystem.adminPortalUrl() + '/settings?tab=integrations'" target="_blank" rel="noopener" class="central-link">
-                    Edit in Central Admin &rarr;
+                    {{ locale.t('panchang.adminUi.editInCentralAdmin') }}
                   </a>
                 </div>
               </div>
-              <div class="field"><label>Ad Label</label><input aria-label="Ad Label" [(ngModel)]="adsForm.adLabel" placeholder="Advertisement" /></div>
-              <div class="field"><label>Header Ad Slot ID</label><input aria-label="Header Ad Slot ID" [(ngModel)]="adsForm.headerAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>In-Feed Ad Slot ID</label><input aria-label="In-Feed Ad Slot ID" [(ngModel)]="adsForm.inFeedAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>Footer Ad Slot ID</label><input aria-label="Footer Ad Slot ID" [(ngModel)]="adsForm.footerAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.adLabel') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.adLabel')" [(ngModel)]="adsForm.adLabel" [placeholder]="locale.t('panchang.adminUi.advertisement')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.headerAdSlotId') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.headerAdSlotId')" [(ngModel)]="adsForm.headerAdSlotId" [placeholder]="locale.t('panchang.adminUi.10DigitSlotId')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.inFeedAdSlotId') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.inFeedAdSlotId')" [(ngModel)]="adsForm.inFeedAdSlotId" [placeholder]="locale.t('panchang.adminUi.10DigitSlotId')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.footerAdSlotId') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.footerAdSlotId')" [(ngModel)]="adsForm.footerAdSlotId" [placeholder]="locale.t('panchang.adminUi.10DigitSlotId')" /></div>
 
               <div class="field field-wide">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="adsForm.sponsorBannerEnabled" />
-                  <span>Enable Fallback Sponsor Banner</span>
+                  <span>{{ locale.t('panchang.adminUi.enableFallbackSponsorBanner') }}</span>
                 </label>
               </div>
-              <div class="field"><label>Sponsor Badge</label><input aria-label="Sponsor Badge" [(ngModel)]="adsForm.sponsorBadge" placeholder="Featured" /></div>
-              <div class="field"><label>Sponsor Title</label><input aria-label="Sponsor Title" [(ngModel)]="adsForm.sponsorTitle" placeholder="Vedic Calendar App / Kit" /></div>
-              <div class="field field-wide"><label>Sponsor Description</label><input aria-label="Sponsor Description" [(ngModel)]="adsForm.sponsorDescription" placeholder="Short promo copy..." /></div>
-              <div class="field"><label>Sponsor CTA Text</label><input aria-label="Sponsor CTA Text" [(ngModel)]="adsForm.sponsorCtaText" placeholder="Learn More" /></div>
-              <div class="field"><label>Sponsor URL (https://)</label><input aria-label="Sponsor URL (https://)" [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sponsorBadge') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sponsorBadge')" [(ngModel)]="adsForm.sponsorBadge" [placeholder]="locale.t('panchang.adminUi.featured')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sponsorTitle') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sponsorTitle')" [(ngModel)]="adsForm.sponsorTitle" [placeholder]="locale.t('panchang.adminUi.vedicCalendarAppKit')" /></div>
+              <div class="field field-wide"><label>{{ locale.t('panchang.adminUi.sponsorDescription') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sponsorDescription')" [(ngModel)]="adsForm.sponsorDescription" [placeholder]="locale.t('panchang.adminUi.shortPromoCopy')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sponsorCtaText') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sponsorCtaText')" [(ngModel)]="adsForm.sponsorCtaText" [placeholder]="locale.t('panchang.adminUi.learnMore')" /></div>
+              <div class="field"><label>{{ locale.t('panchang.adminUi.sponsorUrlHttps') }}</label><input [attr.aria-label]="locale.t('panchang.adminUi.sponsorUrlHttps')" [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveSiteConfig()" class="btn-primary">💾 Save AdSense &amp; Sponsor Config</button>
+              <button (click)="saveSiteConfig()" class="btn-primary">💾 {{ locale.t('panchang.adminUi.saveAdsenseSponsorConfig') }}</button>
             </div>
 
             <hr class="divider" />
-            <h2>🌐 Language &amp; Localization Policy (Central Admin / Per-Site Override)</h2>
+            <h2>🌐 {{ locale.t('panchang.adminUi.languageLocalizationPolicyCentralAdminPerSiteOve') }}</h2>
             <p class="muted">
-              Defaults and enabled languages are read from Central Admin DB (default: <code>hi</code> for Panchang).
-              Enable a per-site override here to enforce Hindi-only, English-only, or custom switcher rules for this website.
+              {{ locale.t('panchang.adminUi.localizationNote') }}
             </p>
             @if (locAdminState(); as st) {
               <div class="global-summary">
-                <div><strong>Central Admin Policy:</strong> {{ st.centralAdminPolicy.defaultLocale.toUpperCase() }} ({{ st.centralAdminPolicy.enabledLocales.join(', ') }})</div>
-                <div><strong>Effective Now:</strong> {{ st.effectivePolicy.defaultLocale.toUpperCase() }} • Controlled by: <code>{{ st.effectivePolicy.controlledBy }}</code></div>
+                <div><strong>{{ locale.t('panchang.adminUi.centralAdminPolicy') }}</strong> {{ st.centralAdminPolicy.defaultLocale.toUpperCase() }} ({{ st.centralAdminPolicy.enabledLocales.join(', ') }})</div>
+                <div><strong>{{ locale.t('panchang.adminUi.effectiveNow') }}</strong> {{ st.effectivePolicy.defaultLocale.toUpperCase() }} • {{ locale.t('panchang.adminUi.controlledBy') }} <code>{{ st.effectivePolicy.controlledBy }}</code></div>
               </div>
             }
             <div class="form-grid">
               <div class="field field-wide">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.overrideCentralLocalization" />
-                  <span>Override Central Admin localization policy on Panchang site</span>
+                  <span>{{ locale.t('panchang.adminUi.overrideCentralAdminLocalizationPolicyOnPanchang') }}</span>
                 </label>
               </div>
               <div class="field">
-                <label>Site Default Language</label>
-                <select aria-label="Site Default Language" [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
-                  <option value="hi">हिन्दी (Hindi - Default)</option>
-                  <option value="en">English (en)</option>
+                <label>{{ locale.t('panchang.adminUi.siteDefaultLanguage') }}</label>
+                <select [attr.aria-label]="locale.t('panchang.adminUi.siteDefaultLanguage')" [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
+                  <option value="hi">{{ locale.t('panchang.adminUi.hindiDefault') }}</option>
+                  <option value="en">{{ locale.t('panchang.adminUi.englishEn') }}</option>
                 </select>
               </div>
               <div class="field">
-                <label>Enabled Languages</label>
+                <label>{{ locale.t('panchang.adminUi.enabledLanguages') }}</label>
                 <div style="display:flex;gap:1rem;padding-top:0.35rem;">
                   <label class="chk">
                     <input type="checkbox" [checked]="hasLocLocale('hi')" [disabled]="!locForm.overrideCentralLocalization" (change)="toggleLocLocale('hi', $event)" />
-                    <span>हिन्दी (hi)</span>
+                    <span>{{ locale.t('panchang.adminUi.hindiCode') }}</span>
                   </label>
                   <label class="chk">
                     <input type="checkbox" [checked]="hasLocLocale('en')" [disabled]="!locForm.overrideCentralLocalization" (change)="toggleLocLocale('en', $event)" />
-                    <span>English (en)</span>
+                    <span>{{ locale.t('panchang.adminUi.englishEn') }}</span>
                   </label>
                 </div>
               </div>
               <div class="field field-wide" style="display:flex;flex-wrap:wrap;gap:1.25rem;">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.showLanguagePicker" [disabled]="!locForm.overrideCentralLocalization" />
-                  <span>Show header language switcher</span>
+                  <span>{{ locale.t('panchang.adminUi.showHeaderLanguageSwitcher') }}</span>
                 </label>
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.allowVisitorLanguageSwitch" [disabled]="!locForm.overrideCentralLocalization" />
-                  <span>Allow visitors to switch language</span>
+                  <span>{{ locale.t('panchang.adminUi.allowVisitorsToSwitchLanguage') }}</span>
                 </label>
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.forceLocale" [disabled]="!locForm.overrideCentralLocalization" />
-                  <span>Force default language (lock out visitors)</span>
+                  <span>{{ locale.t('panchang.adminUi.forceDefaultLanguageLockOutVisitors') }}</span>
                 </label>
               </div>
             </div>
             <div class="btn-row">
               <button type="button" (click)="saveLocalizationPolicy()" [disabled]="locSaving()" class="btn-primary">
-                {{ locSaving() ? '⏳ Saving...' : '💾 Save Language & Localization Policy' }}
+                {{ locSaving() ? '⏳ ' + locale.t('panchang.adminUi.saving') : '💾 ' + locale.t('panchang.adminUi.saveLocalization') }}
               </button>
               <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="central-link">
-                Edit Central Website Defaults →
+                {{ locale.t('panchang.adminUi.editCentralWebsiteDefaults') }}
               </a>
             </div>
 
             <hr class="divider" />
-            <h2>Central Global Configuration (Synced Live from Central IDP)</h2>
+            <h2>{{ locale.t('panchang.adminUi.centralGlobalConfigurationSyncedLiveFromCentralI') }}</h2>
             <div class="global-summary">
-              <div><strong>Creator Name:</strong> {{ ecosystem.creatorName() }}</div>
-              <div><strong>Primary Channel:</strong> {{ ecosystem.youtubeChannelName() || 'Synced via Central Channels' }} {{ ecosystem.youtubeChannelUrl() ? '(' + ecosystem.youtubeChannelUrl() + ')' : '' }}</div>
-              <div><strong>Connected Panchang Channels:</strong> {{ ecosystem.panchangChannels().length }} enabled channel(s)</div>
-              <div><strong>Footer Copyright:</strong> {{ ecosystem.copyrightNotice() }}</div>
-              <div><strong>Central Websites Synced:</strong> {{ ecosystem.websites().length }} apps</div>
+              <div><strong>{{ locale.t('panchang.adminUi.creatorName') }}</strong> {{ ecosystem.creatorName() }}</div>
+              <div><strong>{{ locale.t('panchang.adminUi.primaryChannel') }}</strong> {{ ecosystem.youtubeChannelName() || locale.t('panchang.adminUi.syncedViaCentral') }} {{ ecosystem.youtubeChannelUrl() ? '(' + ecosystem.youtubeChannelUrl() + ')' : '' }}</div>
+              <div><strong>{{ locale.t('panchang.adminUi.connectedPanchangChannels') }}</strong> {{ locale.tf('panchang.adminUi.enabledChannels', { n: ecosystem.panchangChannels().length }) }}</div>
+              <div><strong>{{ locale.t('panchang.adminUi.footerCopyright') }}</strong> {{ ecosystem.copyrightNotice() }}</div>
+              <div><strong>{{ locale.t('panchang.adminUi.centralWebsitesSynced') }}</strong> {{ locale.tf('panchang.adminUi.appsCount', { n: ecosystem.websites().length }) }}</div>
             </div>
             <div class="btn-row">
               <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="btn-primary">
-                Edit Websites &amp; Channels in Central Admin →
+                {{ locale.t('panchang.adminUi.editWebsitesChannelsInCentralAdmin') }}
               </a>
               <button type="button" (click)="syncNow()" [disabled]="syncing()" class="btn-secondary">
-                {{ syncing() ? '⏳ Syncing...' : '🔄 Sync Now from Central Config' }}
+                {{ syncing() ? '⏳ ' + locale.t('panchang.adminUi.syncing') : '🔄 ' + locale.t('panchang.adminUi.syncNowCentral') }}
               </button>
             </div>
           </section>
@@ -682,7 +680,12 @@ export class PanchangAdminComponent implements OnInit {
 
   readonly activeTab = signal<AdminTab>('videos');
   readonly status = signal<PanchangAdminStatus | null>(null);
-  readonly feedback = signal<{ message: string; isError: boolean } | null>(null);
+  readonly feedback = signal<{ key: string; params?: Record<string, string | number>; status?: number; isError: boolean } | null>(null);
+
+  feedbackText(fb: { key: string; params?: Record<string, string | number>; status?: number }): string {
+    const text = fb.params ? this.locale.tf(fb.key, fb.params) : this.locale.t(fb.key);
+    return fb.status ? `${text} (HTTP ${fb.status})` : text;
+  }
 
   readonly videos = signal<SpiritualVideo[]>([]);
   readonly festivals = signal<FestivalItem[]>([]);
@@ -738,7 +741,7 @@ export class PanchangAdminComponent implements OnInit {
     this.loadingData.set(true);
     this.panchangService.getAdminStatus().pipe(finalize(done)).subscribe({
       next: s => this.status.set(s),
-      error: err => this.notifyError('Failed to verify Admin API session', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToVerifyAdminApiSession', err)
     });
     this.panchangService.getAdminVideos().pipe(finalize(done)).subscribe(v => this.videos.set(v));
     this.panchangService.getAdminFestivals().pipe(finalize(done)).subscribe(f => this.festivals.set(f));
@@ -770,11 +773,11 @@ export class PanchangAdminComponent implements OnInit {
         this.lastSync.set(res);
         this.ecosystem.refresh();
         this.loadAll();
-        this.notify(`Synced ${res.channelsSynced} channels and ${res.videosSynced} videos.`);
+        this.notify('panchang.adminUi.msg.synced', { channels: res.channelsSynced, videos: res.videosSynced });
       },
       error: err => {
         this.syncing.set(false);
-        this.notifyError('Ecosystem & video sync failed', err);
+        this.notifyError('panchang.adminUi.msg.ecosystemVideoSyncFailed', err);
       }
     });
   }
@@ -782,10 +785,10 @@ export class PanchangAdminComponent implements OnInit {
   purgeLegacy(): void {
     this.syncService.purgeLegacyVideos().subscribe({
       next: res => {
-        this.notify(`Purged ${res.removed} legacy/demo video record(s).`);
+        this.notify('panchang.adminUi.msg.purged', { n: res.removed });
         this.panchangService.getAdminVideos().subscribe(v => this.videos.set(v));
       },
-      error: err => this.notifyError('Purge failed', err)
+      error: err => this.notifyError('panchang.adminUi.msg.purgeFailed', err)
     });
   }
 
@@ -797,9 +800,9 @@ export class PanchangAdminComponent implements OnInit {
     }).subscribe({
       next: iv => {
         this.integrations.set(iv);
-        this.notify(clearKey ? 'Legacy local YouTube API key cleared.' : 'Sync settings saved securely.');
+        this.notify(clearKey ? 'panchang.adminUi.msg.legacyLocalYoutubeApiKeyCleared' : 'panchang.adminUi.msg.syncSettingsSavedSecurely');
       },
-      error: err => this.notifyError('Failed to save integration settings', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveIntegrationSettings', err)
     });
   }
 
@@ -813,9 +816,9 @@ export class PanchangAdminComponent implements OnInit {
         a.download = `panchang-backup-${toLocalDateKey()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        this.notify('Backup JSON downloaded.');
+        this.notify('panchang.adminUi.msg.backupJsonDownloaded');
       },
-      error: err => this.notifyError('Export failed', err)
+      error: err => this.notifyError('panchang.adminUi.msg.exportFailed', err)
     });
   }
 
@@ -824,17 +827,17 @@ export class PanchangAdminComponent implements OnInit {
   saveVideo(): void {
     this.panchangService.saveAdminVideo(this.videoForm).subscribe({
       next: () => {
-        this.notify('Video saved.');
+        this.notify('panchang.adminUi.msg.videoSaved');
         this.videoForm = this.emptyVideo();
         this.panchangService.getAdminVideos().subscribe(list => this.videos.set(list));
       },
-      error: err => this.notifyError('Failed to save video', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveVideo', err)
     });
   }
   removeVideo(id: string): void {
     this.panchangService.deleteAdminVideo(id).subscribe({
-      next: () => { this.videos.update(l => l.filter(x => x.id !== id)); this.notify('Video deleted.'); },
-      error: err => this.notifyError('Failed to delete video', err)
+      next: () => { this.videos.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.videoDeleted'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteVideo', err)
     });
   }
 
@@ -851,34 +854,34 @@ export class PanchangAdminComponent implements OnInit {
     const payload = { ...this.festivalForm, date: new Date(this.festivalDateInput + 'T00:00:00Z').toISOString() };
     this.panchangService.saveAdminFestival(payload).subscribe({
       next: () => {
-        this.notify('Festival saved.');
+        this.notify('panchang.adminUi.msg.festivalSaved');
         this.resetFestivalForm();
         this.panchangService.getAdminFestivals().subscribe(list => this.festivals.set(list));
       },
-      error: err => this.notifyError('Failed to save festival', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveFestival', err)
     });
   }
   removeFestival(id: string): void {
     this.panchangService.deleteAdminFestival(id).subscribe({
-      next: () => { this.festivals.update(l => l.filter(x => x.id !== id)); this.notify('Festival deleted.'); },
-      error: err => this.notifyError('Failed to delete festival', err)
+      next: () => { this.festivals.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.festivalDeleted'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteFestival', err)
     });
   }
   editKit(k: DevotionalKitItem): void { this.kitForm = { ...k }; }
   saveKit(): void {
     this.panchangService.saveAdminKit(this.kitForm).subscribe({
       next: () => {
-        this.notify('Devotional kit item saved.');
+        this.notify('panchang.adminUi.msg.devotionalKitItemSaved');
         this.kitForm = this.emptyKit();
         this.panchangService.getAdminKits().subscribe(list => this.kits.set(list));
       },
-      error: err => this.notifyError('Failed to save kit item', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveKitItem', err)
     });
   }
   removeKit(id: string): void {
     this.panchangService.deleteAdminKit(id).subscribe({
-      next: () => { this.kits.update(l => l.filter(x => x.id !== id)); this.notify('Kit item removed.'); },
-      error: err => this.notifyError('Failed to delete kit item', err)
+      next: () => { this.kits.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.kitItemRemoved'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteKitItem', err)
     });
   }
 
@@ -887,34 +890,34 @@ export class PanchangAdminComponent implements OnInit {
   saveIncident(): void {
     this.panchangService.saveAdminIncident(this.incidentForm).subscribe({
       next: () => {
-        this.notify('Historical incident saved.');
+        this.notify('panchang.adminUi.msg.historicalIncidentSaved');
         this.incidentForm = this.emptyIncident();
         this.panchangService.getAdminIncidents().subscribe(list => this.incidents.set(list));
       },
-      error: err => this.notifyError('Failed to save incident', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveIncident', err)
     });
   }
   removeIncident(id: string): void {
     this.panchangService.deleteAdminIncident(id).subscribe({
-      next: () => { this.incidents.update(l => l.filter(x => x.id !== id)); this.notify('Incident removed.'); },
-      error: err => this.notifyError('Failed to delete incident', err)
+      next: () => { this.incidents.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.incidentRemoved'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteIncident', err)
     });
   }
   editKatha(k: DailyKatha): void { this.kathaForm = { ...k }; }
   saveKatha(): void {
     this.panchangService.saveAdminKatha(this.kathaForm).subscribe({
       next: () => {
-        this.notify('Daily Katha saved.');
+        this.notify('panchang.adminUi.msg.dailyKathaSaved');
         this.kathaForm = this.emptyKatha();
         this.panchangService.getAdminKathas().subscribe(list => this.kathas.set(list));
       },
-      error: err => this.notifyError('Failed to save katha', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveKatha', err)
     });
   }
   removeKatha(id: string): void {
     this.panchangService.deleteAdminKatha(id).subscribe({
-      next: () => { this.kathas.update(l => l.filter(x => x.id !== id)); this.notify('Katha deleted.'); },
-      error: err => this.notifyError('Failed to delete katha', err)
+      next: () => { this.kathas.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.kathaDeleted'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteKatha', err)
     });
   }
 
@@ -923,34 +926,34 @@ export class PanchangAdminComponent implements OnInit {
   saveSutra(): void {
     this.panchangService.saveAdminSutra(this.sutraForm).subscribe({
       next: () => {
-        this.notify('Daily sutra saved.');
+        this.notify('panchang.adminUi.msg.dailySutraSaved');
         this.sutraForm = this.emptySutra();
         this.panchangService.getAdminSutras().subscribe(list => this.sutras.set(list));
       },
-      error: err => this.notifyError('Failed to save sutra', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveSutra', err)
     });
   }
   removeSutra(id: string): void {
     this.panchangService.deleteAdminSutra(id).subscribe({
-      next: () => { this.sutras.update(l => l.filter(x => x.id !== id)); this.notify('Sutra deleted.'); },
-      error: err => this.notifyError('Failed to delete sutra', err)
+      next: () => { this.sutras.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.sutraDeleted'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteSutra', err)
     });
   }
   editOverride(ov: PanchangOverride): void { this.overrideForm = { ...ov }; }
   saveOverride(): void {
     this.panchangService.saveAdminOverride(this.overrideForm).subscribe({
       next: () => {
-        this.notify(`Override saved for ${this.overrideForm.dateKey}.`);
+        this.notify('panchang.adminUi.msg.overrideSaved', { date: this.overrideForm.dateKey });
         this.overrideForm = { dateKey: toLocalDateKey() };
         this.panchangService.getAdminOverrides().subscribe(list => this.overrides.set(list));
       },
-      error: err => this.notifyError('Failed to save override', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveOverride', err)
     });
   }
   removeOverride(dateKey: string): void {
     this.panchangService.deleteAdminOverride(dateKey).subscribe({
-      next: () => { this.overrides.update(l => l.filter(x => x.dateKey !== dateKey)); this.notify('Override removed.'); },
-      error: err => this.notifyError('Failed to delete override', err)
+      next: () => { this.overrides.update(l => l.filter(x => x.dateKey !== dateKey)); this.notify('panchang.adminUi.msg.overrideRemoved'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteOverride', err)
     });
   }
 
@@ -959,17 +962,17 @@ export class PanchangAdminComponent implements OnInit {
   saveCity(): void {
     this.panchangService.saveAdminCity(this.cityForm).subscribe({
       next: () => {
-        this.notify('City saved.');
+        this.notify('panchang.adminUi.msg.citySaved');
         this.cityForm = this.emptyCity();
         this.panchangService.getAdminCities().subscribe(list => this.cities.set(list));
       },
-      error: err => this.notifyError('Failed to save city', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveCity', err)
     });
   }
   removeCity(id: string): void {
     this.panchangService.deleteAdminCity(id).subscribe({
-      next: () => { this.cities.update(l => l.filter(x => x.id !== id)); this.notify('City deleted.'); },
-      error: err => this.notifyError('Failed to delete city', err)
+      next: () => { this.cities.update(l => l.filter(x => x.id !== id)); this.notify('panchang.adminUi.msg.cityDeleted'); },
+      error: err => this.notifyError('panchang.adminUi.msg.failedToDeleteCity', err)
     });
   }
 
@@ -992,7 +995,7 @@ export class PanchangAdminComponent implements OnInit {
           forceLocale: state.localSettings.forceLocale
         };
       },
-      error: err => this.notifyError('Failed to load localization policy', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToLoadLocalizationPolicy', err)
     });
   }
 
@@ -1020,11 +1023,11 @@ export class PanchangAdminComponent implements OnInit {
       next: state => {
         this.locAdminState.set(state);
         this.locSaving.set(false);
-        this.notify('Panchang language & localization policy saved.');
+        this.notify('panchang.adminUi.msg.panchangLanguageLocalizationPolicySaved');
       },
       error: err => {
         this.locSaving.set(false);
-        this.notifyError('Failed to save localization policy', err);
+        this.notifyError('panchang.adminUi.msg.failedToSaveLocalizationPolicy', err);
       }
     });
   }
@@ -1039,9 +1042,9 @@ export class PanchangAdminComponent implements OnInit {
       next: saved => {
         this.siteForm = { ...saved };
         this.adsForm = { ...this.emptyAds(), ...(saved.ads || {}) };
-        this.notify('Panchang site & monetization configuration saved.');
+        this.notify('panchang.adminUi.msg.panchangSiteMonetizationConfigurationSaved');
       },
-      error: err => this.notifyError('Failed to save site config', err)
+      error: err => this.notifyError('panchang.adminUi.msg.failedToSaveSiteConfig', err)
     });
   }
 
@@ -1063,10 +1066,12 @@ export class PanchangAdminComponent implements OnInit {
     };
   }
 
-  private notify(message: string): void { this.feedback.set({ message, isError: false }); }
+  /** Feedback holds a string key + params so the toast follows a language switch while it is shown. */
+  private notify(key: string, params?: Record<string, string | number>): void {
+    this.feedback.set({ key, params, isError: false });
+  }
   private notifyError(prefix: string, err: { status?: number }): void {
-    const code = err?.status ? ` (HTTP ${err.status})` : '';
-    this.feedback.set({ message: `${prefix}${code}`, isError: true });
+    this.feedback.set({ key: prefix, status: err?.status, isError: true });
   }
 
   emptyVideo(): SpiritualVideo {

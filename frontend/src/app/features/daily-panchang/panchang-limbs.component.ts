@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { PanchangData } from '../../core/models/panchang.models';
 import { LocaleService } from '../../core/services/locale.service';
-import { ClockFormatMode, convertDisplayString, tithiElongationDeg } from './panchang-clock.util';
+import { ClockFormatMode, convertDisplayString, localizeTimeText, tithiElongationDeg } from './panchang-clock.util';
 import { LimbIconComponent, LimbKind } from './panchang-graphics.component';
 
 interface LimbCard {
@@ -24,10 +24,10 @@ interface LimbCard {
     <section class="limbs" aria-labelledby="limbs-heading">
       <div class="head">
         <h2 id="limbs-heading">{{ locale.t('panchang.limbs.heading') }}</h2>
-        <span class="note">{{ panchang().ayanamsaName || 'Lahiri Chitrapaksha' }}</span>
+        <span class="note">{{ locale.language() === 'en' ? (panchang().ayanamsaName || 'Lahiri Chitrapaksha') : locale.t('panchang.limbs.ayanamsa') }}</span>
       </div>
       @if (panchang().calculationNote) {
-        <p class="calc">{{ panchang().calculationNote }}</p>
+        <p class="calc">{{ calcNote() }}</p>
       }
 
       <div class="grid">
@@ -35,19 +35,19 @@ interface LimbCard {
           <article class="card" [class]="'card k-' + c.kind">
             <div class="top">
               <app-limb-icon [kind]="c.kind" [elongation]="elongation()" [weekday]="panchang().dayOfWeek" />
-              <button type="button" class="info" (click)="info.emit(c.kind)" [attr.aria-label]="'More about ' + c.label" [title]="c.hint">i</button>
+              <button type="button" class="info" (click)="info.emit(c.kind)" [attr.aria-label]="locale.tf('panchang.limbs.moreAbout', { name: c.label })" [title]="c.hint">i</button>
             </div>
             <span class="lbl">{{ c.label }}</span>
             <strong class="val">{{ c.value }}</strong>
             <span class="sub">{{ c.sub }}</span>
             @if (c.percent !== null && c.percent !== undefined) {
-              <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="c.percent" [attr.aria-label]="c.label + ' elapsed at sunrise'">
+              <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="c.percent" [attr.aria-label]="locale.tf('panchang.limbs.elapsedAria', { name: c.label })">
                 <i [style.width.%]="c.percent"></i>
               </div>
-              <span class="pct">सूर्योदय पर {{ c.percent }}% पूर्ण</span>
+              <span class="pct">{{ locale.tf('panchang.limbs.percentAtSunrise', { pct: locale.formatNumber(c.percent) }) }}</span>
             }
             @if (c.next) {
-              <span class="next">आगे: {{ c.next }}</span>
+              <span class="next">{{ locale.t('panchang.limbs.next') }} {{ c.next }}</span>
             }
             @if (c.tag) {
               <span class="next">{{ c.tag }}</span>
@@ -92,6 +92,16 @@ export class PanchangLimbsComponent {
   readonly clockMode = input<ClockFormatMode>('12h');
   readonly info = output<LimbKind>();
 
+  /** The API note is English-only: "Sidereal ephemeris at Sunrise (07:06 AM) for 28.61°N, 77.21°E (Asia/Kolkata)." */
+  readonly calcNote = computed(() => {
+    const note = this.panchang().calculationNote || '';
+    if (this.locale.language() === 'en') return note;
+    const m = /Sunrise \(([^)]+)\) for ([^()]+?) \(([^)]+)\)/.exec(note);
+    return m
+      ? this.locale.tf('panchang.limbs.calcNote', { time: localizeTimeText(m[1], 'hi'), coords: m[2].trim(), tz: m[3] })
+      : note;
+  });
+
   readonly elongation = computed(() => {
     const p = this.panchang();
     return tithiElongationDeg(p.tithi, p.paksha, p.extended?.tithiPercentElapsedAtSunrise ?? 50);
@@ -100,14 +110,16 @@ export class PanchangLimbsComponent {
   readonly cards = computed<LimbCard[]>(() => {
     const p = this.panchang();
     const ex = p.extended;
-    const t = (raw: string) => convertDisplayString(raw, this.clockMode(), ex?.sunriseMinutes ?? 406);
+    const lang = this.locale.language();
+    const t = (raw: string) => convertDisplayString(raw, this.clockMode(), ex?.sunriseMinutes ?? 406, lang);
+    const T = (v: string | undefined, kind: 'nakshatra' | 'general' = 'general') => (v ? this.locale.term(v, kind) : v);
     const L = (k: string) => this.locale.t(k);
     return [
-      { kind: 'tithi', label: L('panchang.card.tithi'), value: p.tithi, sub: t(p.tithiEndTime), next: ex?.nextTithi, percent: ex?.tithiPercentElapsedAtSunrise, hint: 'Tithi Swami & % elapsed' },
-      { kind: 'nakshatra', label: L('panchang.card.nakshatra'), value: p.nakshatra, sub: t(p.nakshatraEndTime), next: ex?.nextNakshatra, percent: ex?.nakshatraPercentElapsedAtSunrise, hint: 'Nakshatra deity, Pada & % elapsed' },
-      { kind: 'yoga', label: L('panchang.card.yoga'), value: p.yoga, sub: t(p.yogaEndTime), next: ex?.nextYoga, percent: ex?.yogaPercentElapsedAtSunrise, hint: 'Yoga % elapsed at sunrise' },
-      { kind: 'karana', label: L('panchang.card.karana'), value: p.karana, sub: t(p.karanaEndTime), next: ex?.nextKarana, hint: 'All-day Karana transitions' },
-      { kind: 'vaara', label: L('panchang.card.vaara'), value: p.vaara, sub: p.paksha, tag: ex?.anandadiYoga, hint: 'Weekday Shool & Anandadi Yoga' }
+      { kind: 'tithi', label: L('panchang.card.tithi'), value: T(p.tithi)!, sub: t(p.tithiEndTime), next: T(ex?.nextTithi), percent: ex?.tithiPercentElapsedAtSunrise, hint: L('panchang.limbs.hintTithi') },
+      { kind: 'nakshatra', label: L('panchang.card.nakshatra'), value: T(p.nakshatra, 'nakshatra')!, sub: t(p.nakshatraEndTime), next: T(ex?.nextNakshatra, 'nakshatra'), percent: ex?.nakshatraPercentElapsedAtSunrise, hint: L('panchang.limbs.hintNakshatra') },
+      { kind: 'yoga', label: L('panchang.card.yoga'), value: T(p.yoga)!, sub: t(p.yogaEndTime), next: T(ex?.nextYoga), percent: ex?.yogaPercentElapsedAtSunrise, hint: L('panchang.limbs.hintYoga') },
+      { kind: 'karana', label: L('panchang.card.karana'), value: T(p.karana)!, sub: t(p.karanaEndTime), next: T(ex?.nextKarana), hint: L('panchang.limbs.hintKarana') },
+      { kind: 'vaara', label: L('panchang.card.vaara'), value: T(p.vaara)!, sub: T(p.paksha)!, tag: T(ex?.anandadiYoga), hint: L('panchang.limbs.hintVaara') }
     ];
   });
 }

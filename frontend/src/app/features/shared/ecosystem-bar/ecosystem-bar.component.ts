@@ -1,15 +1,16 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EcosystemConfigService } from '../../../core/services/ecosystem-config.service';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-ecosystem-bar',
   standalone: true,
   imports: [CommonModule],
   template: `
-    <nav class="ecosystem-strip" aria-label="Ecosystem Navigation">
+    <nav class="ecosystem-strip" [attr.aria-label]="locale.t('panchang.ecosystem.navLabel')">
       <div class="ecosystem-container">
-        <span class="eco-label">{{ ecosystem.creatorName() }} Network:</span>
+        <span class="eco-label">{{ locale.tf('panchang.ecosystem.networkLabel', { creator: ecosystem.creatorName() }) }}</span>
         <div class="eco-links">
           @for (site of sites(); track site.key) {
             <a [href]="site.url"
@@ -111,6 +112,7 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
 })
 export class EcosystemBarComponent {
   readonly ecosystem = inject(EcosystemConfigService);
+  readonly locale = inject(LocaleService);
   readonly sites = this.ecosystem.ecosystemBarSites;
   readonly channels = this.ecosystem.panchangChannels;
 }

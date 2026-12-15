@@ -1,4 +1,5 @@
-import { Component, ElementRef, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, viewChild } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
 import { CommonModule } from '@angular/common';
 
 export interface InfoPopupContent {
@@ -21,7 +22,7 @@ export interface InfoPopupContent {
               <h4 id="panchang-info-title">{{ item.title }}</h4>
               <small>{{ item.subtitle }}</small>
             </div>
-            <button #closeBtn type="button" class="btn-close-info" (click)="closed.emit()" aria-label="Close" title="Close">✕</button>
+            <button #closeBtn type="button" class="btn-close-info" (click)="closed.emit()" [attr.aria-label]="locale.t('panchang.common.close')" [title]="locale.t('panchang.common.close')">✕</button>
           </div>
           <div class="info-items">
             @for (it of item.items; track it.label) {
@@ -48,6 +49,7 @@ export interface InfoPopupContent {
   `]
 })
 export class PanchangInfoModalComponent {
+  readonly locale = inject(LocaleService);
   readonly info = input<InfoPopupContent | null>(null);
   readonly closed = output<void>();
 

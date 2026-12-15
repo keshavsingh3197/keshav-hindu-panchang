@@ -1,4 +1,26 @@
 export type ClockFormatMode = '12h' | '24h' | '24+' | 'vedic';
+export type ClockLanguage = 'hi' | 'en';
+
+/**
+ * Localises the English time words the API and this util produce
+ * ("Until 04:12 PM (+1d)", "AM/PM", "Gh/Pa", "Full Night") into Hindi.
+ * English text is returned unchanged.
+ */
+export function localizeTimeText(text: string | null | undefined, lang: ClockLanguage = 'en'): string {
+  if (!text) return '';
+  if (lang !== 'hi') return text;
+  let out = text;
+  const until = /^\s*until\s+/i.test(out);
+  if (until) out = out.replace(/^\s*until\s+/i, '');
+  out = out
+    .replace(/\(\+1d\)/g, '(+1 दिन)')
+    .replace(/\bFull Night\b/gi, 'पूरी रात')
+    .replace(/(\d{1,2}:\d{2})\s*AM\b/g, 'पूर्वाह्न $1')
+    .replace(/(\d{1,2}:\d{2})\s*PM\b/g, 'अपराह्न $1')
+    .replace(/(\d+) Gh (\d+) Pa/g, '$1 घटी $2 पल')
+    .replace(/\b(\d+)h (\d+)m (\d+)s\b/g, '$1 घं $2 मि $3 से');
+  return until ? `${out} तक` : out;
+}
 
 export function parseRangeOrEndTime(raw: string | null | undefined, sunriseMins: number): [number, number] | null {
   if (!raw) return null;
@@ -16,8 +38,13 @@ export function parseRangeOrEndTime(raw: string | null | undefined, sunriseMins:
 export function formatMinutesAsClock(
   minutesFromMidnight: number,
   mode: ClockFormatMode,
-  sunriseMinutes: number
+  sunriseMinutes: number,
+  lang: ClockLanguage = 'en'
 ): string {
+  return localizeTimeText(formatMinutesAsClockEn(minutesFromMidnight, mode, sunriseMinutes), lang);
+}
+
+function formatMinutesAsClockEn(minutesFromMidnight: number, mode: ClockFormatMode, sunriseMinutes: number): string {
   if (!Number.isFinite(minutesFromMidnight)) return '';
 
   if (mode === 'vedic') {
@@ -52,16 +79,22 @@ export function formatMinutesRange(
   startMins: number,
   endMins: number,
   mode: ClockFormatMode,
-  sunriseMinutes: number
+  sunriseMinutes: number,
+  lang: ClockLanguage = 'en'
 ): string {
-  return `${formatMinutesAsClock(startMins, mode, sunriseMinutes)} – ${formatMinutesAsClock(endMins, mode, sunriseMinutes)}`;
+  return `${formatMinutesAsClock(startMins, mode, sunriseMinutes, lang)} – ${formatMinutesAsClock(endMins, mode, sunriseMinutes, lang)}`;
 }
 
 export function convertDisplayString(
   raw: string | null | undefined,
   mode: ClockFormatMode,
-  sunriseMinutes: number
+  sunriseMinutes: number,
+  lang: ClockLanguage = 'en'
 ): string {
+  return localizeTimeText(convertDisplayStringEn(raw, mode, sunriseMinutes), lang);
+}
+
+function convertDisplayStringEn(raw: string | null | undefined, mode: ClockFormatMode, sunriseMinutes: number): string {
   if (!raw) return '';
   if (mode === '12h') return raw;
 

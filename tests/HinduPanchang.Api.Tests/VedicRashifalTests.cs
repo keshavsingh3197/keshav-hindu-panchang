@@ -126,4 +126,39 @@ public class VedicRashifalTests
         var badBirth = controller.ResolveByBirth("not-a-date");
         Assert.IsType<BadRequestObjectResult>(badBirth.Result);
     }
+
+    [Fact]
+    public async Task HindiForecastText_UsesHindiPanchangTermsAndTimes()
+    {
+        var service = CreateService();
+        var dash = await service.BuildDashboardAsync(new DateTime(2026, 12, 15), "New Delhi, India", null, null, null);
+
+        var latin = new System.Text.RegularExpressions.Regex(@"\b(AM|PM|Shukla|Krishna|Ravivara|Somavara|Mangalavara|Budhavara|Guruvara|Shukravara|Shanivara|Tuesday|Coral|Emerald|Pearl|Ruby|Sapphire)\b");
+        foreach (var r in dash.Rashis)
+        {
+            Assert.DoesNotMatch(latin, r.DoHi);
+            Assert.DoesNotMatch(latin, r.AvoidHi);
+            Assert.DoesNotMatch(latin, r.LuckyGemHi);
+            foreach (var tf in r.Timeframes.Values)
+            {
+                Assert.DoesNotMatch(latin, tf.TitleHi);
+                Assert.DoesNotMatch(latin, tf.OverviewHi);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("Shukla Shashthi", "शुक्ल षष्ठी")]
+    [InlineData("Krishna Amavasya", "कृष्ण अमावस्या")]
+    public void HiTithi_TranslatesRomanisedNames(string input, string expected) =>
+        Assert.Equal(expected, VedicRashifalService.HiTithi(input));
+
+    [Fact]
+    public void HiHelpers_TranslateVaaraNakshatraRashiAndTimes()
+    {
+        Assert.Equal("मंगलवार", VedicRashifalService.HiVaara("Mangalavara (Tuesday)"));
+        Assert.Equal("धनिष्ठा", VedicRashifalService.HiNakshatra("Dhanishta"));
+        Assert.Equal("कुंभ", VedicRashifalService.HiRashi("Kumbha (Aquarius)"));
+        Assert.Equal("पूर्वाह्न 11:55 - अपराह्न 12:37", VedicRashifalService.HiTime("11:55 AM - 12:37 PM"));
+    }
 }

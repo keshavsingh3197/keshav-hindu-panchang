@@ -17,7 +17,7 @@ interface MuhuratRow { icon: string; name: string; time: string; good: boolean; 
         <section class="card">
           <div class="head">
             <h3>{{ locale.t('panchang.sunMoon.heading') }}</h3>
-            <button type="button" class="info" (click)="info.emit('sunrise')" aria-label="Twilight and day length details" title="Civil, Nautical & Astronomical Dawn">i</button>
+            <button type="button" class="info" (click)="info.emit('sunrise')" [attr.aria-label]="locale.t('panchang.timings.twilightAria')" [title]="locale.t('panchang.timings.twilightTitle')">i</button>
           </div>
           @if (p.extended; as ex) {
             <app-sky-arc
@@ -38,35 +38,35 @@ interface MuhuratRow { icon: string; name: string; time: string; good: boolean; 
             <div class="row"><span class="ic">🌇</span><span class="nm">{{ locale.t('panchang.sun.sunset') }}</span><b>{{ t(p.sunset) }}</b></div>
             <div class="row"><span class="ic">🌕</span><span class="nm">{{ locale.t('panchang.sun.moonrise') }}</span><b>{{ t(p.moonrise) }}</b></div>
             <div class="row"><span class="ic">🌑</span><span class="nm">{{ locale.t('panchang.sun.moonset') }}</span><b>{{ t(p.moonset) }}</b></div>
-            <div class="row"><span class="ic">♌</span><span class="nm">{{ locale.t('panchang.sun.sunSign') }}</span><b>{{ p.sunSign }}</b></div>
-            <div class="row"><span class="ic">♋</span><span class="nm">{{ locale.t('panchang.sun.moonSign') }}</span><b>{{ p.moonSign }}</b></div>
+            <div class="row"><span class="ic">♌</span><span class="nm">{{ locale.t('panchang.sun.sunSign') }}</span><b>{{ locale.term(p.sunSign) }}</b></div>
+            <div class="row"><span class="ic">♋</span><span class="nm">{{ locale.t('panchang.sun.moonSign') }}</span><b>{{ locale.term(p.moonSign) }}</b></div>
           </div>
           @if (p.extended?.dinamana) {
-            <p class="foot">दिनमान {{ p.extended!.dinamana }} · रात्रिमान {{ p.extended!.ratrimana }}</p>
+            <p class="foot">{{ locale.t('panchang.timings.dinamana') }} {{ t(p.extended!.dinamana) }} · {{ locale.t('panchang.timings.ratrimana') }} {{ t(p.extended!.ratrimana) }}</p>
           }
         </section>
 
         <section class="card">
           <div class="head">
             <h3>{{ locale.t('panchang.muhurat.heading') }}</h3>
-            <button type="button" class="info" (click)="info.emit('muhurat')" aria-label="Muhurat calculation notes" title="Muhurat & Dosha calculation notes">i</button>
+            <button type="button" class="info" (click)="info.emit('muhurat')" [attr.aria-label]="locale.t('panchang.timings.muhuratNotesAria')" [title]="locale.t('panchang.timings.muhuratNotesTitle')">i</button>
           </div>
-          <h4 class="grp good">✅ शुभ समय · Auspicious</h4>
+          <h4 class="grp good">✅ {{ locale.t('panchang.timings.auspicious') }}</h4>
           <div class="rows">
             @for (r of goodRows(); track r.name) {
               <div class="row good" [class.active]="r.active">
                 <span class="ic">{{ r.icon }}</span><span class="nm">{{ r.name }}</span>
-                @if (r.active) { <span class="now">अभी · Now</span> }
+                @if (r.active) { <span class="now">{{ locale.t('panchang.common.now') }}</span> }
                 <b>{{ r.time }}</b>
               </div>
             }
           </div>
-          <h4 class="grp bad">⛔ अशुभ समय · Avoid</h4>
+          <h4 class="grp bad">⛔ {{ locale.t('panchang.timings.avoid') }}</h4>
           <div class="rows">
             @for (r of badRows(); track r.name) {
               <div class="row bad" [class.active]="r.active">
                 <span class="ic">{{ r.icon }}</span><span class="nm">{{ r.name }}</span>
-                @if (r.active) { <span class="now">अभी · Now</span> }
+                @if (r.active) { <span class="now">{{ locale.t('panchang.common.now') }}</span> }
                 <b>{{ r.time }}</b>
               </div>
             }
@@ -115,12 +115,12 @@ export class PanchangDayTimingsComponent {
   private readonly sunriseMins = computed(() => this.panchang().extended?.sunriseMinutes ?? 406);
 
   t(raw: string): string {
-    return convertDisplayString(raw, this.clockMode(), this.sunriseMins());
+    return convertDisplayString(raw, this.clockMode(), this.sunriseMins(), this.locale.language());
   }
 
   readonly nowText = computed(() => {
     const n = this.now();
-    return n === null ? '' : formatMinutesAsClock(n, this.clockMode(), this.sunriseMins());
+    return n === null ? '' : formatMinutesAsClock(n, this.clockMode(), this.sunriseMins(), this.locale.language());
   });
 
   private row(icon: string, key: string, raw: string, good: boolean): MuhuratRow {

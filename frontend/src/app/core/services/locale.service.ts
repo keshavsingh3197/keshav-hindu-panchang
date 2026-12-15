@@ -1,15 +1,27 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { catchError, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import {
+  LANG_COOKIE,
+  LEGACY_STORAGE_KEY,
+  LEGACY_VISITOR_SET_KEY,
+  LanguageCode,
+  ResolutionPolicy,
+  buildLanguageCookie,
+  intlLocaleFor,
+  parseLanguage,
+  readCookie,
+  resolveLanguage,
+} from './locale-resolution';
+import { UI_STRINGS } from './locale.strings';
+import { TermKind, localizePanchangTerm } from './panchang-terms';
 
-export type LanguageCode = 'hi' | 'en';
-
-const STORAGE_KEY = 'panchang.language';
-const OVERRIDDEN_KEY = 'panchang.language.visitorSet';
+export type { LanguageCode } from './locale-resolution';
 
 export const SUPPORTED_LANGUAGES: { code: LanguageCode; label: string; shortLabel: string }[] = [
-  { code: 'hi', label: 'हिन्दी (Hindi)', shortLabel: 'हिं' },
+  { code: 'hi', label: 'हिन्दी', shortLabel: 'हिं' },
   { code: 'en', label: 'English', shortLabel: 'EN' },
 ];
 
@@ -48,146 +60,31 @@ interface BundleResponse {
   source: string;
 }
 
-const BUILTIN_HI: Record<string, string> = {
-  'panchang.brand.title': '🕉️ पंचांगम् & संस्कृति',
-  'panchang.brand.sub': 'वैदिक पंचांग एवं आज का इतिहास',
-  'panchang.nav.home': 'दैनिक पंचांग',
-  'panchang.nav.rashifal': 'राशिफल',
-  'panchang.nav.videoHub': '३डी वीडियो हब',
-  'panchang.nav.itihaas': 'आज का इतिहास',
-  'panchang.nav.vrat': 'व्रत एवं त्यौहार',
-  'panchang.nav.admin': 'एडमिन',
-  'panchang.hero.title': 'दैनिक वैदिक पंचांग एवं शुभ मुहूर्त',
-  'panchang.limbs.heading': 'पंचांग के पांच अंग (The 5 Core Limbs)',
-  'panchang.card.tithi': 'तिथि',
-  'panchang.card.nakshatra': 'नक्षत्र',
-  'panchang.card.yoga': 'योग',
-  'panchang.card.karana': 'करण',
-  'panchang.card.vaara': 'वार',
-  'panchang.sunMoon.heading': '☀️ सूर्य एवं चन्द्रमा का समय',
-  'panchang.sun.sunrise': 'सूर्योदय',
-  'panchang.sun.sunset': 'सूर्यास्त',
-  'panchang.sun.moonrise': 'चन्द्रोदय',
-  'panchang.sun.moonset': 'चन्द्रास्त',
-  'panchang.sun.sunSign': 'सूर्य राशि',
-  'panchang.sun.moonSign': 'चन्द्र राशि',
-  'panchang.muhurat.heading': '⏳ शुभ एवं अशुभ मुहूर्त',
-  'panchang.card.brahma': 'ब्रह्म मुहूर्त',
-  'panchang.card.abhijit': 'अभिजीत मुहूर्त',
-  'panchang.card.amrit': 'अमृत काल',
-  'panchang.card.rahuKaal': 'राहुकाल (अशुभ)',
-  'panchang.card.yamaganda': 'यमगण्ड',
-  'panchang.card.gulika': 'गुलिक काल',
-  'panchang.choghadiya.heading': 'दिन का चौघड़िया',
-  'panchang.choghadiya.sub': 'शुभ कार्य एवं यात्रा हेतु',
-  'panchang.cta.tag': '🎥 दैनिक वीडियो प्रसारण',
-  'panchang.cta.title': 'आज का दैनिक राशिफल और पंचांग विचार वीडियो देखें',
-  'panchang.cta.desc': 'आज के ग्रहों की स्थिति, 12 राशियों का फल, और दैनिक उपाय वीडियो में देखें। सीधे यूट्यूब पर जुड़ें।',
-  'panchang.cta.btn': 'दैनिक वीडियो देखें →',
-  'panchang.videoHub.title': 'दैनिक आध्यात्मिक वीडियो हब',
-  'panchang.itihaas.title': 'आज का इतिहास — भारतीय एवं धर्मिक धरोहर',
-  'panchang.itihaas.empty': 'इस तिथि के लिए अभी कोई ऐतिहासिक प्रसंग दर्ज नहीं है।',
-  'panchang.itihaas.significance': 'सांस्कृतिक महत्व:',
-  'panchang.festivals.title': 'आगामी प्रमुख व्रत एवं त्यौहार',
-  'panchang.festivals.pujaLabel': 'पूजा विधि एवं अनुष्ठान:',
-  'panchang.festivals.fastingLabel': 'व्रत नियम:',
-  'panchang.festivals.samagriHeading': '📦 प्रामाणिक पूजा सामग्री, वैदिक ग्रंथ एवं आध्यात्मिक संसाधन',
-  'panchang.festivals.samagriSub': 'त्यौहारों एवं दैनिक पूजा के लिए आवश्यक सामग्री, मंत्र वीडियो एवं पावन संसाधन:',
-  'panchang.prevDay': '‹ पिछला दिन',
-  'panchang.today': 'आज',
-  'panchang.nextDay': 'अगला दिन ›',
-  'panchang.cityLabel': 'स्थान:',
-  'ecosystem.language.label': 'भाषा',
-  'panchang.a11y.skipToContent': 'मुख्य सामग्री पर जाएं',
-  'panchang.common.retry': 'पुनः प्रयास करें',
-  'panchang.common.clearFilters': 'फ़िल्टर हटाएं',
-  'panchang.common.loadFailedTitle': 'डेटा लोड नहीं हो सका',
-  'panchang.festivals.searchLabel': 'व्रत एवं त्यौहार खोजें',
-  'panchang.festivals.emptyFilter': 'कोई व्रत या त्यौहार इस फ़िल्टर से मेल नहीं खाता।',
-  'panchang.festivals.emptyAll': 'अभी कोई आगामी व्रत या त्यौहार उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें।',
-  'panchang.festivals.resultCount': 'परिणाम',
-  'panchang.itihaas.dateNavLabel': 'तिथि चुनें',
-  'panchang.itihaas.emptyHint': 'पिछली या अगली तिथि देखें, या आज की तिथि पर लौटें।',
-  'panchang.rashifal.birthResolving': 'गणना हो रही है…',
-  'panchang.rashifal.birthFailed': 'जन्म राशि की गणना नहीं हो सकी। कृपया तिथि जांचें और पुनः प्रयास करें।',
-  'panchang.rashifal.nameUnresolved': 'इस नाम से राशि नहीं पहचानी जा सकी। कृपया नाम की वर्तनी बदलें या जन्म तिथि से खोजें।',
-  'panchang.videoHub.playVideo': 'वीडियो चलाएं',
-  'panchang.videoHub.nowPlaying': 'अभी चल रहा है',
-};
+function safeStorageGet(key: string): string | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
 
-const BUILTIN_EN: Record<string, string> = {
-  'panchang.brand.title': '🕉️ Panchangam & Culture',
-  'panchang.brand.sub': 'Vedic Panchang & Today in History',
-  'panchang.nav.home': 'Daily Panchang',
-  'panchang.nav.rashifal': 'Rashifal',
-  'panchang.nav.videoHub': '3D Video Hub',
-  'panchang.nav.itihaas': 'Today in History',
-  'panchang.nav.vrat': 'Vrat & Festivals',
-  'panchang.nav.admin': 'Admin',
-  'panchang.hero.title': 'Daily Vedic Panchang & Shubh Muhurat',
-  'panchang.limbs.heading': 'The 5 Core Limbs (Pancha-Anga)',
-  'panchang.card.tithi': 'Tithi',
-  'panchang.card.nakshatra': 'Nakshatra',
-  'panchang.card.yoga': 'Yoga',
-  'panchang.card.karana': 'Karana',
-  'panchang.card.vaara': 'Vaara',
-  'panchang.sunMoon.heading': '☀️ Sun & Moon Timings',
-  'panchang.sun.sunrise': 'Sunrise',
-  'panchang.sun.sunset': 'Sunset',
-  'panchang.sun.moonrise': 'Moonrise',
-  'panchang.sun.moonset': 'Moonset',
-  'panchang.sun.sunSign': 'Sun Sign',
-  'panchang.sun.moonSign': 'Moon Sign',
-  'panchang.muhurat.heading': '⏳ Auspicious & Inauspicious Muhurat',
-  'panchang.card.brahma': 'Brahma Muhurat',
-  'panchang.card.abhijit': 'Abhijit Muhurat',
-  'panchang.card.amrit': 'Amrit Kaal',
-  'panchang.card.rahuKaal': 'Rahu Kaal (Inauspicious)',
-  'panchang.card.yamaganda': 'Yamaganda',
-  'panchang.card.gulika': 'Gulika Kaal',
-  'panchang.choghadiya.heading': 'Day Choghadiya',
-  'panchang.choghadiya.sub': 'For Auspicious Works & Travel',
-  'panchang.cta.tag': '🎥 Daily Video Broadcast',
-  'panchang.cta.title': 'Watch Today’s Rashifal & Panchang Reflection Video',
-  'panchang.cta.desc': 'Watch planetary insights, 12-rashi guidance, and daily remedies on video.',
-  'panchang.cta.btn': 'Watch Daily Videos →',
-  'panchang.videoHub.title': 'Daily Spiritual Videos & 3D Katha Hub',
-  'panchang.itihaas.title': 'Today in Indian & Dharmik History',
-  'panchang.itihaas.empty': 'No historical events recorded for this date yet.',
-  'panchang.itihaas.significance': 'Cultural Significance:',
-  'panchang.festivals.title': 'Upcoming Hindu Festivals & Vrats',
-  'panchang.festivals.pujaLabel': 'Puja Vidhi & Rituals:',
-  'panchang.festivals.fastingLabel': 'Fasting Rules:',
-  'panchang.festivals.samagriHeading': '📦 Authentic Puja Samagri, Vedic Texts & Spiritual Resources',
-  'panchang.festivals.samagriSub': 'Essential items, mantra videos, and sacred resources for festivals & daily worship:',
-  'panchang.prevDay': '‹ Previous Day',
-  'panchang.today': 'Today',
-  'panchang.nextDay': 'Next Day ›',
-  'panchang.cityLabel': 'City:',
-  'ecosystem.language.label': 'Language',
-  'panchang.a11y.skipToContent': 'Skip to main content',
-  'panchang.common.retry': 'Retry',
-  'panchang.common.clearFilters': 'Clear filters',
-  'panchang.common.loadFailedTitle': 'Unable to load data',
-  'panchang.festivals.searchLabel': 'Search festivals and vrats',
-  'panchang.festivals.emptyFilter': 'No vrat or festival matches this filter.',
-  'panchang.festivals.emptyAll': 'No upcoming vrats or festivals are available right now. Please try again shortly.',
-  'panchang.festivals.resultCount': 'results',
-  'panchang.itihaas.dateNavLabel': 'Choose date',
-  'panchang.itihaas.emptyHint': 'Try the previous or next date, or return to today.',
-  'panchang.rashifal.birthResolving': 'Calculating…',
-  'panchang.rashifal.birthFailed': 'Could not calculate your birth Rashi. Please check the date and try again.',
-  'panchang.rashifal.nameUnresolved': 'Could not detect a Rashi from this name. Try another spelling or search by birth date.',
-  'panchang.videoHub.playVideo': 'Play video',
-  'panchang.videoHub.nowPlaying': 'Now playing',
-};
+function safeStorageSet(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  } catch {
+    /* storage disabled (private mode / blocked) — the cookie still carries the choice */
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class LocaleService {
   private http = inject(HttpClient);
+  private document = inject(DOCUMENT);
   private loaded = false;
+  private policyLoaded = false;
+  /** Locale of the bundle currently held in `entries` (null = none loaded yet). */
+  private entriesLocale: LanguageCode | null = null;
 
-  readonly language = signal<LanguageCode>(this.readStored());
   readonly policy = signal<LocalizationPolicy>({
     siteKey: 'panchang',
     defaultLocale: 'hi',
@@ -198,7 +95,16 @@ export class LocaleService {
     controlledBy: 'admin',
     overrideCentralLocalization: false,
   });
+
+  /**
+   * Resolved synchronously before the server policy loads:
+   * ks_lang cookie → legacy explicit choice → browser/OS languages → site default ('hi').
+   */
+  readonly language = signal<LanguageCode>(this.resolve(null));
   readonly entries = signal<Record<string, string>>({});
+
+  /** 'hi-IN' | 'en-IN' — use for every Intl date / number format. */
+  readonly intlLocale = computed(() => intlLocaleFor(this.language()));
 
   readonly showPicker = computed(() => {
     const p = this.policy();
@@ -218,10 +124,8 @@ export class LocaleService {
   constructor() {
     effect(() => {
       const lang = this.language();
-      localStorage.setItem(STORAGE_KEY, lang);
-      if (typeof document !== 'undefined') {
-        document.documentElement.lang = lang;
-      }
+      const root = this.document?.documentElement;
+      if (root) root.lang = lang;
     });
     this.init();
   }
@@ -229,39 +133,79 @@ export class LocaleService {
   init(): void {
     if (this.loaded) return;
     this.loaded = true;
-    const visitorSet = localStorage.getItem(OVERRIDDEN_KEY) === '1';
-    this.http
-      .get<BundleResponse>(`${environment.apiUrl}/i18n/bundle/${this.language()}`)
-      .pipe(catchError(() => of(null)))
-      .subscribe(res => {
-        if (!res) return;
-        this.policy.set(res.policy);
-        this.entries.set(res.entries || {});
-        if (res.policy.forceLocale || !res.policy.allowVisitorLanguageSwitch || !visitorSet) {
-          const target = this.normalize(res.policy.defaultLocale);
-          if (target !== this.language()) {
-            this.language.set(target);
-            this.fetchBundle(target);
-          }
-        }
-      });
+    this.migrateLegacyChoice();
+    this.fetchBundle(this.language());
   }
 
+  /** Switch language. `visitorChoice` = picked in the header picker (persisted to ks_lang cookie + localStorage). */
   set(code: LanguageCode, visitorChoice = true): void {
-    if (visitorChoice && !this.canSwitch()) return;
-    const normalized = this.normalize(code);
+    const normalized = parseLanguage(code);
+    if (!normalized) return;
     if (visitorChoice) {
-      localStorage.setItem(OVERRIDDEN_KEY, '1');
+      if (!this.canSwitch()) return;
+      this.persistChoice(normalized);
     }
-    this.language.set(normalized);
-    this.fetchBundle(normalized);
+    this.switchTo(normalized);
   }
 
+  /** Active-language text: server bundle (same locale only) → built-in pair → fallback → key. */
   t(key: string, fallback?: string): string {
-    const map = this.entries();
-    if (map[key]) return map[key];
-    const builtIn = this.language() === 'en' ? BUILTIN_EN[key] : BUILTIN_HI[key];
-    return builtIn || BUILTIN_HI[key] || fallback || key;
+    const lang = this.language();
+    const bundle = this.entries();
+    if (this.entriesLocale === lang) {
+      const fromBundle = bundle[key];
+      if (fromBundle) return fromBundle;
+    }
+    const pair = UI_STRINGS[key];
+    if (pair) return lang === 'hi' ? pair[0] : pair[1];
+    return fallback || key;
+  }
+
+  /** Translate, then replace `{name}` placeholders. */
+  tf(key: string, params: Record<string, string | number | null | undefined>): string {
+    return this.t(key).replace(/\{(\w+)\}/g, (_m, name: string) => {
+      const v = params[name];
+      return v === null || v === undefined ? '' : String(v);
+    });
+  }
+
+  /** Active-language value of a bilingual API field pair, falling back to the other one if empty. */
+  pick(hi: string | null | undefined, en: string | null | undefined): string {
+    const h = (hi ?? '').trim();
+    const e = (en ?? '').trim();
+    return this.language() === 'hi' ? h || e : e || h;
+  }
+
+  /** Romanised Panchang vocabulary from the API (Tithi, Nakshatra, Rashi…) in the active language. */
+  term(text: string | null | undefined, kind: TermKind = 'general'): string {
+    return localizePanchangTerm(text, this.language(), kind);
+  }
+
+  formatNumber(value: number | null | undefined, options?: Intl.NumberFormatOptions): string {
+    if (value === null || value === undefined || !Number.isFinite(value)) return '';
+    return new Intl.NumberFormat(this.intlLocale(), options).format(value);
+  }
+
+  /** Formats a Date / ISO string / yyyy-MM-dd key in the active locale (date-only keys are local dates). */
+  formatDate(
+    value: Date | string | null | undefined,
+    options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+  ): string {
+    if (!value) return '';
+    let d: Date;
+    if (value instanceof Date) d = value;
+    else if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      const [y, m, day] = value.split('-').map(Number);
+      d = new Date(y, m - 1, day);
+    } else d = new Date(value);
+    if (Number.isNaN(d.getTime())) return typeof value === 'string' ? value : '';
+    return new Intl.DateTimeFormat(this.intlLocale(), options).format(d);
+  }
+
+  /** Month names (Jan…Dec) in the active locale. */
+  monthNames(style: 'short' | 'long' = 'short'): string[] {
+    const fmt = new Intl.DateTimeFormat(this.intlLocale(), { month: style });
+    return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2024, i, 1)));
   }
 
   getSiteLocalizationAdminState() {
@@ -273,14 +217,21 @@ export class LocaleService {
       .put<SiteLocalizationAdminState>(`${environment.apiUrl}/settings/localization`, req)
       .pipe(
         tap(state => {
-          this.policy.set(state.effectivePolicy);
-          if (state.effectivePolicy.forceLocale || !state.effectivePolicy.allowVisitorLanguageSwitch) {
-            this.set(this.normalize(state.effectivePolicy.defaultLocale), false);
+          this.applyPolicy(state.effectivePolicy);
+          const target = this.resolve(state.effectivePolicy);
+          if (target !== this.language()) {
+            this.switchTo(target);
           } else {
-            this.fetchBundle(this.language());
+            this.entriesLocale = null;
+            this.fetchBundle(target);
           }
         })
       );
+  }
+
+  private switchTo(code: LanguageCode): void {
+    this.language.set(code);
+    if (this.entriesLocale !== code) this.fetchBundle(code);
   }
 
   private fetchBundle(code: LanguageCode): void {
@@ -289,17 +240,62 @@ export class LocaleService {
       .pipe(catchError(() => of(null)))
       .subscribe(res => {
         if (!res) return;
-        this.policy.set(res.policy);
-        this.entries.set(res.entries || {});
+        if (res.policy) this.applyPolicy(res.policy);
+
+        // Re-resolve now that the real policy is known (forceLocale, enabled locales, site default).
+        const desired = this.resolve(this.policy());
+        if (desired !== this.language()) {
+          this.switchTo(desired);
+          return;
+        }
+        // Ignore stale responses for an earlier language and bundles the server answered in
+        // another locale — t() then uses the built-in strings of the active language instead
+        // of mixing languages.
+        const served = parseLanguage(res.locale);
+        if (served && served === this.language() && served === code) {
+          this.entriesLocale = served;
+          this.entries.set(res.entries || {});
+        }
       });
   }
 
-  private normalize(raw: string | null | undefined): LanguageCode {
-    return raw?.toLowerCase().startsWith('en') ? 'en' : 'hi';
+  private applyPolicy(policy: LocalizationPolicy): void {
+    this.policyLoaded = true;
+    this.policy.set(policy);
   }
 
-  private readStored(): LanguageCode {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === 'en' ? 'en' : 'hi';
+  private resolve(policy: ResolutionPolicy | null): LanguageCode {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    const effectivePolicy: ResolutionPolicy = policy ?? (this.policyLoaded ? this.policy() : { defaultLocale: 'hi', enabledLocales: ['hi', 'en'] });
+    return resolveLanguage({
+      policy: effectivePolicy,
+      cookie: readCookie(this.document?.cookie, LANG_COOKIE),
+      legacy: safeStorageGet(LEGACY_STORAGE_KEY),
+      legacyVisitorSet: safeStorageGet(LEGACY_VISITOR_SET_KEY) === '1',
+      navigatorLanguages: nav?.languages ?? null,
+      navigatorLanguage: nav?.language ?? null,
+    }).language;
+  }
+
+  private writeCookie(code: LanguageCode): void {
+    const loc = this.document?.location;
+    try {
+      if (this.document) this.document.cookie = buildLanguageCookie(code, loc?.hostname, loc?.protocol);
+    } catch {
+      /* cookies blocked — localStorage still keeps the choice for this site */
+    }
+  }
+
+  private persistChoice(code: LanguageCode): void {
+    this.writeCookie(code);
+    safeStorageSet(LEGACY_STORAGE_KEY, code);
+    safeStorageSet(LEGACY_VISITOR_SET_KEY, '1');
+  }
+
+  /** Carry an explicit choice made in an older build (localStorage only) over to the shared cookie. */
+  private migrateLegacyChoice(): void {
+    if (parseLanguage(readCookie(this.document?.cookie, LANG_COOKIE))) return;
+    const legacy = parseLanguage(safeStorageGet(LEGACY_STORAGE_KEY));
+    if (legacy && safeStorageGet(LEGACY_VISITOR_SET_KEY) === '1') this.writeCookie(legacy);
   }
 }
