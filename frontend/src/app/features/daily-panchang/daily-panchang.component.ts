@@ -20,6 +20,19 @@ import { PanchangSpecialDayComponent } from './panchang-special-day.component';
 import { PanchangPanchakCardComponent } from './panchang-panchak-card.component';
 import { MandalaArtComponent } from './panchang-graphics.component';
 
+type InfoKind = 'tithi' | 'nakshatra' | 'yoga' | 'karana' | 'vaara' | 'sunrise' | 'muhurat';
+
+/** Hindi labels for the quick-city chips (city names from search stay as the API returns them). */
+const POPULAR_CITY_HI: Record<string, string> = {
+  'New Delhi, India': 'नई दिल्ली',
+  'Varanasi, India': 'वाराणसी',
+  'Mumbai, India': 'मुंबई',
+  'Bengaluru, India': 'बेंगलुरु',
+  'Ujjain, India': 'उज्जैन',
+  'London, UK': 'लंदन',
+  'New York City, USA': 'न्यूयॉर्क',
+};
+
 const POPULAR_CITIES = [
   'New Delhi, India',
   'Varanasi, India',
@@ -53,26 +66,26 @@ const POPULAR_CITIES = [
     <div class="panchang-page">
       @if (adminDenied()) {
         <div class="alert-denied" role="alert">
-          <span>🛡️ <strong>Admin Access Required:</strong> Only users with the <code>Admin</code> role can access the Panchang Admin Console.</span>
-          <button type="button" (click)="adminDenied.set(false)" class="btn-close-alert" aria-label="Dismiss" title="Dismiss">✕</button>
+          <span>🛡️ <strong>{{ locale.t('panchang.admin.deniedTitle') }}</strong> {{ locale.t('panchang.admin.deniedDesc') }}</span>
+          <button type="button" (click)="adminDenied.set(false)" class="btn-close-alert" [attr.aria-label]="locale.t('panchang.common.dismiss')" [title]="locale.t('panchang.common.dismiss')">✕</button>
         </div>
       }
 
       <!-- Date, Global City & Instant Toolbar -->
-      <section class="control-strip" aria-label="Date and location">
+      <section class="control-strip" [attr.aria-label]="locale.t('panchang.controls.dateAndLocation')">
         <div class="control-row">
-          <div class="date-selector" role="group" aria-label="Date">
+          <div class="date-selector" role="group" [attr.aria-label]="locale.t('panchang.controls.date')">
             <div class="date-step">
-              <button type="button" (click)="changeDay(-1)" class="btn-nav btn-step" aria-label="Previous day">‹</button>
-              <input type="date" aria-label="Select date" [ngModel]="selectedDate()" (ngModelChange)="onDatePicked($event)" class="date-picker" />
-              <button type="button" (click)="changeDay(1)" class="btn-nav btn-step" aria-label="Next day">›</button>
+              <button type="button" (click)="changeDay(-1)" class="btn-nav btn-step" [attr.aria-label]="locale.t('panchang.controls.previousDay')">‹</button>
+              <input type="date" [attr.aria-label]="locale.t('panchang.controls.selectDate')" [ngModel]="selectedDate()" (ngModelChange)="onDatePicked($event)" class="date-picker" />
+              <button type="button" (click)="changeDay(1)" class="btn-nav btn-step" [attr.aria-label]="locale.t('panchang.controls.nextDay')">›</button>
             </div>
-            <button type="button" (click)="today()" class="btn-today" [class.is-today]="isToday()">आज · Today</button>
-            <button type="button" (click)="showMonthJump.set(!showMonthJump())" class="btn-nav" [attr.aria-expanded]="showMonthJump()">📅 {{ showMonthJump() ? 'Close' : 'Month / Year' }}</button>
+            <button type="button" (click)="today()" class="btn-today" [class.is-today]="isToday()">{{ locale.t('panchang.today') }}</button>
+            <button type="button" (click)="showMonthJump.set(!showMonthJump())" class="btn-nav" [attr.aria-expanded]="showMonthJump()">📅 {{ showMonthJump() ? locale.t('panchang.common.close') : locale.t('panchang.controls.monthYear') }}</button>
           </div>
 
           <div class="city-search-wrap">
-            <label for="global-city-input" class="loc-lbl">📍 <span>स्थान · Location</span></label>
+            <label for="global-city-input" class="loc-lbl">📍 <span>{{ locale.t('panchang.controls.location') }}</span></label>
             <div class="city-input-box" (keydown.escape)="dropdownOpen.set(false)">
               <input
                 id="global-city-input"
@@ -86,7 +99,7 @@ const POPULAR_CITIES = [
                 aria-autocomplete="list"
                 aria-controls="global-city-options"
                 [attr.aria-expanded]="dropdownOpen() && citySuggestions().length > 0"
-                placeholder="Search any city worldwide (Mumbai, New York, Ujjain…)" />
+                [placeholder]="locale.t('panchang.controls.citySearchPlaceholder')" />
               @if (searchingCities()) {
                 <span class="mini-spin inline-spin" aria-hidden="true"></span>
               }
@@ -95,21 +108,21 @@ const POPULAR_CITIES = [
                   @for (c of citySuggestions(); track c.id + c.latitude) {
                     <button type="button" class="city-option" (click)="selectCity(c)">
                       <span class="co-main">{{ c.name }}</span>
-                      <span class="co-meta">{{ c.latitude.toFixed(2) }}°, {{ c.longitude.toFixed(2) }}° • {{ c.timeZoneId || 'Local' }}</span>
+                      <span class="co-meta">{{ c.latitude.toFixed(2) }}°, {{ c.longitude.toFixed(2) }}° • {{ c.timeZoneId || locale.t('panchang.controls.localTime') }}</span>
                     </button>
                   }
                 </div>
               }
             </div>
-            <button type="button" class="btn-nav" (click)="showCustomCoords.set(!showCustomCoords())" title="Enter custom latitude & longitude" [attr.aria-expanded]="showCustomCoords()">
-              🌐 {{ showCustomCoords() ? 'Close Coords' : 'Lat/Lon' }}
+            <button type="button" class="btn-nav" (click)="showCustomCoords.set(!showCustomCoords())" [title]="locale.t('panchang.controls.customCoordsTitle')" [attr.aria-expanded]="showCustomCoords()">
+              🌐 {{ showCustomCoords() ? locale.t('panchang.controls.closeCoords') : locale.t('panchang.controls.latLon') }}
             </button>
           </div>
         </div>
 
         <!-- Quick City Chips + Clock Format + Tradition Mode -->
         <div class="toolbar-subrow">
-          <div class="quick-cities" role="group" aria-label="Popular cities">
+          <div class="quick-cities" role="group" [attr.aria-label]="locale.t('panchang.controls.popularCities')">
             @for (cityLabel of popularCities; track cityLabel) {
               <button
                 type="button"
@@ -117,33 +130,33 @@ const POPULAR_CITIES = [
                 [class.active]="selectedLocation() === cityLabel && !customCoords()"
                 [attr.aria-pressed]="selectedLocation() === cityLabel && !customCoords()"
                 (click)="pickQuickCity(cityLabel)">
-                {{ cityLabel.split(',')[0] }}
+                {{ quickCityLabel(cityLabel) }}
               </button>
             }
           </div>
 
           <div class="format-switches">
-            <span class="sw-lbl">समय</span>
-            <div class="seg-group" role="group" aria-label="Clock format">
+            <span class="sw-lbl">{{ locale.t('panchang.controls.time') }}</span>
+            <div class="seg-group" role="group" [attr.aria-label]="locale.t('panchang.controls.clockFormat')">
               @for (m of clockModes; track m.value) {
-                <button type="button" class="seg-btn" [class.active]="clockMode() === m.value" [attr.aria-pressed]="clockMode() === m.value" (click)="setClockMode(m.value)">{{ m.label }}</button>
+                <button type="button" class="seg-btn" [class.active]="clockMode() === m.value" [attr.aria-pressed]="clockMode() === m.value" (click)="setClockMode(m.value)">{{ m.labelKey ? locale.t(m.labelKey) : m.label }}</button>
               }
             </div>
-            <span class="sw-lbl">मास</span>
-            <div class="seg-group" role="group" aria-label="Lunar month system">
-              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'purnimanta'" [attr.aria-pressed]="schoolMode() === 'purnimanta'" (click)="setSchoolMode('purnimanta')">Purnimanta</button>
-              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'amanta'" [attr.aria-pressed]="schoolMode() === 'amanta'" (click)="setSchoolMode('amanta')">Amanta</button>
+            <span class="sw-lbl">{{ locale.t('panchang.controls.month') }}</span>
+            <div class="seg-group" role="group" [attr.aria-label]="locale.t('panchang.controls.lunarMonthSystem')">
+              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'purnimanta'" [attr.aria-pressed]="schoolMode() === 'purnimanta'" (click)="setSchoolMode('purnimanta')">{{ locale.t('panchang.controls.purnimanta') }}</button>
+              <button type="button" class="seg-btn" [class.active]="schoolMode() === 'amanta'" [attr.aria-pressed]="schoolMode() === 'amanta'" (click)="setSchoolMode('amanta')">{{ locale.t('panchang.controls.amanta') }}</button>
             </div>
           </div>
         </div>
 
         @if (showMonthJump()) {
           <div class="jump-strip">
-            <label>Year:
+            <label>{{ locale.t('panchang.controls.year') }}
               <input type="number" class="jump-input" [ngModel]="selectedYear()" (ngModelChange)="jumpToYear($event)" min="1800" max="2200" />
             </label>
-            <div class="months-grid" role="group" aria-label="Month">
-              @for (mn of monthNames; track mn; let idx = $index) {
+            <div class="months-grid" role="group" [attr.aria-label]="locale.t('panchang.controls.monthLabel')">
+              @for (mn of monthNames(); track $index; let idx = $index) {
                 <button type="button" class="pill-toggle" [class.active]="selectedMonthIndex() === idx" [attr.aria-pressed]="selectedMonthIndex() === idx" (click)="jumpToMonth(idx)">{{ mn }}</button>
               }
             </div>
@@ -152,11 +165,11 @@ const POPULAR_CITIES = [
 
         @if (showCustomCoords()) {
           <div class="coords-strip">
-            <input type="text" [(ngModel)]="coordLabel" placeholder="Label (e.g. Kedarnath Shrine)" class="date-picker" aria-label="Location label" />
-            <input type="number" step="0.0001" [(ngModel)]="coordLat" placeholder="Latitude (e.g. 30.7346)" class="jump-input wide-num" aria-label="Latitude" min="-90" max="90" />
-            <input type="number" step="0.0001" [(ngModel)]="coordLon" placeholder="Longitude (e.g. 79.0669)" class="jump-input wide-num" aria-label="Longitude" min="-180" max="180" />
-            <input type="text" [(ngModel)]="coordTz" placeholder="IANA Tz (optional e.g. Asia/Kolkata)" class="date-picker" aria-label="Time zone" />
-            <button type="button" class="btn-today" (click)="applyCustomCoords()" [disabled]="!coordsValid()">Apply Location</button>
+            <input type="text" [(ngModel)]="coordLabel" [placeholder]="locale.t('panchang.controls.coordLabelPlaceholder')" class="date-picker" [attr.aria-label]="locale.t('panchang.controls.coordLabel')" />
+            <input type="number" step="0.0001" [(ngModel)]="coordLat" [placeholder]="locale.t('panchang.controls.latPlaceholder')" class="jump-input wide-num" [attr.aria-label]="locale.t('panchang.controls.latitude')" min="-90" max="90" />
+            <input type="number" step="0.0001" [(ngModel)]="coordLon" [placeholder]="locale.t('panchang.controls.lonPlaceholder')" class="jump-input wide-num" [attr.aria-label]="locale.t('panchang.controls.longitude')" min="-180" max="180" />
+            <input type="text" [(ngModel)]="coordTz" [placeholder]="locale.t('panchang.controls.tzPlaceholder')" class="date-picker" [attr.aria-label]="locale.t('panchang.controls.timeZone')" />
+            <button type="button" class="btn-today" (click)="applyCustomCoords()" [disabled]="!coordsValid()">{{ locale.t('panchang.controls.applyLocation') }}</button>
           </div>
         }
       </section>
@@ -166,15 +179,15 @@ const POPULAR_CITIES = [
       @if (!panchang() && (loading() || error())) {
         <app-loading-state
           variant="panchang"
-          [error]="error()"
-          label="आज का वैदिक पंचांग लोड हो रहा है… / Loading Daily Panchang & Muhurat…"
+          [error]="error() ? locale.t(error()!) : null"
+          [label]="locale.t('panchang.daily.loading')"
           (retry)="loadPanchang()" />
       }
 
       @if (panchang() && loading()) {
         <div class="refreshing-pill" role="status" aria-live="polite">
           <span class="mini-spin" aria-hidden="true"></span>
-          <span>Refreshing astronomical Panchang for {{ selectedDate() }} ({{ selectedLocation() }})…</span>
+          <span>{{ locale.tf('panchang.daily.refreshing', { date: locale.formatDate(selectedDate(), { day: 'numeric', month: 'long', year: 'numeric' }), location: selectedLocation() }) }}</span>
         </div>
       }
 
@@ -215,7 +228,7 @@ const POPULAR_CITIES = [
               <a routerLink="/videos" class="btn-video">▶ {{ locale.t('panchang.cta.btn') }}</a>
               @if (studioPortalUrl(); as studioUrl) {
                 <a [href]="studioUrl + '/automation?source=HinduPanchang&date=' + selectedDate()" target="_blank" rel="noopener" class="btn-video btn-video-studio">
-                  ⚡ Auto-Post / AI Video in Studio →
+                  ⚡ {{ locale.t('panchang.cta.studio') }}
                 </a>
               }
             </div>
@@ -224,7 +237,7 @@ const POPULAR_CITIES = [
         <app-ad-slot placement="infeed" />
       }
 
-      <app-panchang-info-modal [info]="activeInfo()" (closed)="activeInfo.set(null)" />
+      <app-panchang-info-modal [info]="activeInfo()" (closed)="activeInfoKind.set(null)" />
     </div>
   `,
   styles: [`
@@ -301,12 +314,12 @@ export class DailyPanchangComponent implements OnInit {
 
   readonly studioPortalUrl = this.ecosystem.studioPortalUrl;
   readonly popularCities = POPULAR_CITIES;
-  readonly monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  readonly clockModes: { value: ClockFormatMode; label: string }[] = [
-    { value: '12h', label: '12h' },
-    { value: '24h', label: '24h' },
+  readonly monthNames = computed(() => this.locale.monthNames('short'));
+  readonly clockModes: { value: ClockFormatMode; label: string; labelKey?: string }[] = [
+    { value: '12h', label: '12h', labelKey: 'panchang.controls.clock12h' },
+    { value: '24h', label: '24h', labelKey: 'panchang.controls.clock24h' },
     { value: '24+', label: '24+' },
-    { value: 'vedic', label: 'Ghati' }
+    { value: 'vedic', label: 'Ghati', labelKey: 'panchang.controls.ghati' }
   ];
 
   readonly selectedDate = signal<string>(toLocalDateKey());
@@ -327,7 +340,13 @@ export class DailyPanchangComponent implements OnInit {
   readonly clockMode = signal<ClockFormatMode>('12h');
   readonly schoolMode = signal<'purnimanta' | 'amanta'>('purnimanta');
   readonly showChart = signal<boolean>(true);
-  readonly activeInfo = signal<InfoPopupContent | null>(null);
+  readonly activeInfoKind = signal<InfoKind | null>(null);
+  /** Rebuilt on language / clock-format / data change so an open popup follows the language too. */
+  readonly activeInfo = computed<InfoPopupContent | null>(() => {
+    const kind = this.activeInfoKind();
+    const p = this.panchang();
+    return kind && p ? this.buildInfo(kind, p) : null;
+  });
   readonly panchang = signal<PanchangData | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -452,7 +471,7 @@ export class DailyPanchangComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: data => this.panchang.set(data),
-        error: () => this.error.set('Could not connect to Panchang API right now. Please try again in a moment.')
+        error: () => this.error.set('panchang.daily.loadError')
       });
   }
 
@@ -503,94 +522,111 @@ export class DailyPanchangComponent implements OnInit {
   }
 
   convertStr(raw: string): string {
-    return convertDisplayString(raw, this.clockMode(), this.panchang()?.extended?.sunriseMinutes ?? 406);
+    return convertDisplayString(raw, this.clockMode(), this.panchang()?.extended?.sunriseMinutes ?? 406, this.locale.language());
   }
 
-  openInfo(kind: 'tithi' | 'nakshatra' | 'yoga' | 'karana' | 'vaara' | 'sunrise' | 'muhurat', p: PanchangData): void {
+  quickCityLabel(city: string): string {
+    return this.locale.language() === 'hi' && POPULAR_CITY_HI[city] ? POPULAR_CITY_HI[city] : city.split(',')[0];
+  }
+
+  openInfo(kind: InfoKind, _p?: PanchangData): void {
+    this.activeInfoKind.set(kind);
+  }
+
+  /** Clock-converted, language-localised time text. */
+  private tm(raw: string | null | undefined): string {
+    return raw ? this.convertStr(raw) : '-';
+  }
+
+  private buildInfo(kind: InfoKind, p: PanchangData): InfoPopupContent {
+    const t = (k: string) => this.locale.t(k);
+    const term = (v: string | null | undefined, k: 'nakshatra' | 'general' = 'general') => (v ? this.locale.term(v, k) : '-');
+    const pct = (v: number | undefined) => `${this.locale.formatNumber(v ?? 0)}%`;
     const ex = p.extended;
-    if (kind === 'tithi') {
-      this.activeInfo.set({
-        title: `Tithi: ${p.tithi}`,
-        subtitle: p.paksha,
-        items: [
-          { label: 'End Time', value: this.convertStr(p.tithiEndTime) },
-          { label: 'Elapsed at Sunrise', value: `${ex?.tithiPercentElapsedAtSunrise ?? 0}%` },
-          { label: 'Ruling Deity (Swami)', value: ex?.tithiSwami ?? '-' },
-          { label: 'Next Tithi', value: ex?.nextTithi ?? '-' }
-        ],
-        note: 'Each Tithi spans 12° of angular Moon-Sun separation evaluated in the Sidereal Lahiri frame.'
-      });
-    } else if (kind === 'nakshatra') {
-      this.activeInfo.set({
-        title: `Nakshatra: ${p.nakshatra}`,
-        subtitle: `Moon Sign: ${p.moonSign}`,
-        items: [
-          { label: 'End Time', value: this.convertStr(p.nakshatraEndTime) },
-          { label: 'Elapsed at Sunrise', value: `${ex?.nakshatraPercentElapsedAtSunrise ?? 0}%` },
-          { label: 'Deity / Swami', value: ex?.nakshatraSwami ?? '-' },
-          { label: 'Next Nakshatra', value: ex?.nextNakshatra ?? '-' },
-          { label: 'Varjyam (Avoid)', value: this.convertStr(ex?.varjyam ?? '-') }
-        ],
-        note: 'Each Nakshatra spans 13°20′ (4 Padas of 3°20′ each). Varjyam & Amrit Kalam derive from classical Nakshatra ghatis.'
-      });
-    } else if (kind === 'yoga') {
-      this.activeInfo.set({
-        title: `Yoga: ${p.yoga}`,
-        subtitle: 'Sun + Moon Sidereal Longitude Sum',
-        items: [
-          { label: 'End Time', value: this.convertStr(p.yogaEndTime) },
-          { label: 'Elapsed at Sunrise', value: `${ex?.yogaPercentElapsedAtSunrise ?? 0}%` },
-          { label: 'Next Yoga', value: ex?.nextYoga ?? '-' }
-        ],
-        note: 'Nitya Yoga increments every 13°20′ of combined Sun + Moon sidereal longitudes.'
-      });
-    } else if (kind === 'karana') {
-      this.activeInfo.set({
-        title: `Karana: ${p.karana}`,
-        subtitle: 'Half-Tithi (6° Elongation Span)',
-        items: [
-          { label: 'End Time', value: this.convertStr(p.karanaEndTime) },
-          { label: 'Next Karana', value: ex?.nextKarana ?? '-' }
-        ],
-        note: 'Two Karanas occur in every Tithi across the 7 movable and 4 fixed Karanas.'
-      });
-    } else if (kind === 'vaara') {
-      this.activeInfo.set({
-        title: `Vaara: ${p.vaara}`,
-        subtitle: p.location,
-        items: [
-          { label: 'Anandadi Yoga', value: ex?.anandadiYoga ?? '-' },
-          { label: 'Tamil Yoga', value: ex?.tamilYoga ?? '-' },
-          { label: 'Disha Shool', value: ex?.dishaShool ?? '-' },
-          { label: 'Rahu Vasa', value: ex?.rahuVasa ?? '-' }
-        ],
-        note: 'Vedic day begins at local Sunrise and runs until tomorrow’s local Sunrise.'
-      });
-    } else if (kind === 'sunrise') {
-      this.activeInfo.set({
-        title: `Solar & Twilight Timings — ${p.location}`,
-        subtitle: p.locationMeta?.sunriseMethod || 'Upper-Limb Horizon Crossing',
-        items: [
-          { label: 'Sunrise (Upper Limb)', value: this.convertStr(p.sunrise) },
-          { label: 'Civil Dawn (-6°)', value: this.convertStr(ex?.civilDawn ?? '-') },
-          { label: 'Nautical Dawn (-12°)', value: this.convertStr(ex?.nauticalDawn ?? '-') },
-          { label: 'Astronomical Dawn (-18°)', value: this.convertStr(ex?.astronomicalDawn ?? '-') },
-          { label: 'Dinamana / Ratrimana', value: `${ex?.dinamana ?? '-'} / ${ex?.ratrimana ?? '-'}` }
-        ],
-        note: 'Computed from Jean Meeus solar RA/declination with standard -50′ atmospheric refraction & solar semidiameter.'
-      });
-    } else {
-      this.activeInfo.set({
-        title: 'Shubh & Ashubh Muhurat Rules',
-        subtitle: `${p.location} • Day/Night ÷ 15 Muhurta System`,
-        items: [
-          { label: 'Brahma Muhurta (14th Night)', value: this.convertStr(p.brahmaMuhurat) },
-          { label: 'Vijaya Muhurta (11th Day)', value: this.convertStr(ex?.vijayaMuhurat ?? '-') },
-          { label: 'Nishita Muhurta (Mid-Night)', value: this.convertStr(ex?.nishitaMuhurat ?? '-') },
-          { label: 'Varjyam / Dur Muhurtam', value: `${this.convertStr(ex?.varjyam ?? '-')} • ${this.convertStr(ex?.durMuhurtam ?? '-')}` }
-        ],
-        note: 'Abhijit Muhurta is marked avoided on Wednesdays. Expand the Complete Muhurats section below for Sandhya & Panchak.'
-      });
+    switch (kind) {
+      case 'tithi':
+        return {
+          title: `${t('panchang.card.tithi')}: ${term(p.tithi)}`,
+          subtitle: term(p.paksha),
+          items: [
+            { label: t('panchang.info.endTime'), value: this.tm(p.tithiEndTime) },
+            { label: t('panchang.info.elapsedAtSunrise'), value: pct(ex?.tithiPercentElapsedAtSunrise) },
+            { label: t('panchang.info.rulingDeity'), value: term(ex?.tithiSwami) },
+            { label: t('panchang.info.nextTithi'), value: term(ex?.nextTithi) },
+          ],
+          note: t('panchang.info.tithiNote'),
+        };
+      case 'nakshatra':
+        return {
+          title: `${t('panchang.card.nakshatra')}: ${term(p.nakshatra, 'nakshatra')}`,
+          subtitle: `${t('panchang.sun.moonSign')}: ${term(p.moonSign)}`,
+          items: [
+            { label: t('panchang.info.endTime'), value: this.tm(p.nakshatraEndTime) },
+            { label: t('panchang.info.elapsedAtSunrise'), value: pct(ex?.nakshatraPercentElapsedAtSunrise) },
+            { label: t('panchang.info.deitySwami'), value: term(ex?.nakshatraSwami) },
+            { label: t('panchang.info.nextNakshatra'), value: term(ex?.nextNakshatra, 'nakshatra') },
+            { label: t('panchang.info.varjyamAvoid'), value: this.tm(ex?.varjyam) },
+          ],
+          note: t('panchang.info.nakshatraNote'),
+        };
+      case 'yoga':
+        return {
+          title: `${t('panchang.card.yoga')}: ${term(p.yoga)}`,
+          subtitle: t('panchang.info.yogaSubtitle'),
+          items: [
+            { label: t('panchang.info.endTime'), value: this.tm(p.yogaEndTime) },
+            { label: t('panchang.info.elapsedAtSunrise'), value: pct(ex?.yogaPercentElapsedAtSunrise) },
+            { label: t('panchang.info.nextYoga'), value: term(ex?.nextYoga) },
+          ],
+          note: t('panchang.info.yogaNote'),
+        };
+      case 'karana':
+        return {
+          title: `${t('panchang.card.karana')}: ${term(p.karana)}`,
+          subtitle: t('panchang.info.karanaSubtitle'),
+          items: [
+            { label: t('panchang.info.endTime'), value: this.tm(p.karanaEndTime) },
+            { label: t('panchang.info.nextKarana'), value: term(ex?.nextKarana) },
+          ],
+          note: t('panchang.info.karanaNote'),
+        };
+      case 'vaara':
+        return {
+          title: `${t('panchang.card.vaara')}: ${term(p.vaara)}`,
+          subtitle: p.location,
+          items: [
+            { label: t('panchang.info.anandadiYoga'), value: term(ex?.anandadiYoga) },
+            { label: t('panchang.info.tamilYoga'), value: term(ex?.tamilYoga) },
+            { label: t('panchang.info.dishaShool'), value: term(ex?.dishaShool) },
+            { label: t('panchang.info.rahuVasa'), value: term(ex?.rahuVasa) },
+          ],
+          note: t('panchang.info.vaaraNote'),
+        };
+      case 'sunrise':
+        return {
+          title: this.locale.tf('panchang.info.solarTitle', { location: p.location }),
+          subtitle: this.locale.language() === 'en' && p.locationMeta?.sunriseMethod ? p.locationMeta.sunriseMethod : t('panchang.info.solarSubtitle'),
+          items: [
+            { label: t('panchang.info.sunriseUpperLimb'), value: this.tm(p.sunrise) },
+            { label: t('panchang.info.civilDawn'), value: this.tm(ex?.civilDawn) },
+            { label: t('panchang.info.nauticalDawn'), value: this.tm(ex?.nauticalDawn) },
+            { label: t('panchang.info.astronomicalDawn'), value: this.tm(ex?.astronomicalDawn) },
+            { label: t('panchang.info.dinamanaRatrimana'), value: `${this.tm(ex?.dinamana)} / ${this.tm(ex?.ratrimana)}` },
+          ],
+          note: t('panchang.info.solarNote'),
+        };
+      default:
+        return {
+          title: t('panchang.info.muhuratTitle'),
+          subtitle: this.locale.tf('panchang.info.muhuratSubtitle', { location: p.location }),
+          items: [
+            { label: t('panchang.info.brahmaRule'), value: this.tm(p.brahmaMuhurat) },
+            { label: t('panchang.info.vijayaRule'), value: this.tm(ex?.vijayaMuhurat) },
+            { label: t('panchang.info.nishitaRule'), value: this.tm(ex?.nishitaMuhurat) },
+            { label: t('panchang.info.varjyamDur'), value: `${this.tm(ex?.varjyam)} • ${this.tm(ex?.durMuhurtam)}` },
+          ],
+          note: t('panchang.info.muhuratNote'),
+        };
     }
   }
 }

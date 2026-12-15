@@ -125,14 +125,10 @@ public sealed class CentralLocalizationService
                 ? requested
                 : policy.DefaultLocale);
 
-        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        ApplyEntries(merged, BuiltInFallback(effectiveLocale));
-        if (snap.TranslationsByLocale.TryGetValue("en", out var centralEn))
-            ApplyEntries(merged, centralEn);
-        if (snap.TranslationsByLocale.TryGetValue(effectiveLocale, out var centralTarget))
-            ApplyEntries(merged, centralTarget);
-        if (local.OverrideCentralLocalization && local.LocalOverrides.TryGetValue(effectiveLocale, out var localMap))
-            ApplyEntries(merged, localMap);
+        var merged = MergeBundleEntries(
+            effectiveLocale,
+            snap.TranslationsByLocale,
+            local.OverrideCentralLocalization && local.LocalOverrides.TryGetValue(effectiveLocale, out var localMap) ? localMap : null);
 
         var version = $"{effectiveLocale}:{snap.LoadedAtUtc.Ticks:x}:{local.UpdatedAtUtc.Ticks:x}";
         return new LocalizationBundleResponse(effectiveLocale, version, policy, merged, snap.LoadedFromCentralMongo ? "mongodb-central" : "builtin-fallback");
@@ -380,6 +376,28 @@ public sealed class CentralLocalizationService
         return list.Select(l => l with { IsDefault = string.Equals(l.Code, policy.DefaultLocale, StringComparison.OrdinalIgnoreCase) }).ToList();
     }
 
+    /// <summary>
+    /// Builds the entries of one locale's bundle: built-in fallback → central catalogue for that
+    /// locale → per-site overrides. Central English is NOT layered under other locales any more:
+    /// doing so served English text inside the Hindi bundle (overriding Hindi built-ins and the
+    /// client's own Hindi fallbacks), so a visitor who chose Hindi saw mixed-language UI.
+    /// Keys missing from a locale are simply absent and the client falls back to its built-in
+    /// string for the active language.
+    /// </summary>
+    public static Dictionary<string, string> MergeBundleEntries(
+        string locale,
+        IReadOnlyDictionary<string, Dictionary<string, string>> centralByLocale,
+        IReadOnlyDictionary<string, string>? localOverrides)
+    {
+        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ApplyEntries(merged, BuiltInFallback(locale));
+        if (centralByLocale.TryGetValue(locale, out var centralTarget))
+            ApplyEntries(merged, centralTarget);
+        if (localOverrides is not null)
+            ApplyEntries(merged, localOverrides);
+        return merged;
+    }
+
     private static void ApplyEntries(IDictionary<string, string> target, IReadOnlyDictionary<string, string> source)
     {
         foreach (var kv in source)
@@ -435,7 +453,7 @@ public sealed class CentralLocalizationService
                 ["panchang.nav.aarti"] = "Aarti & Chalisa",
                 ["panchang.nav.vrat"] = "Vrat & Festivals",
                 ["panchang.nav.videoHub"] = "3D Katha Hub",
-                ["panchang.nav.itihaas"] = "Aaj Ka Itihaas",
+                ["panchang.nav.itihaas"] = "Today in History",
                 ["panchang.hero.title"] = "Daily Vedic Panchang & Shubh Muhurat",
                 ["panchang.hero.subtitle"] = "Live sunrise-accurate Tithi, Nakshatra, Rahu Kaal, Choghadiya and devotional 3D Kathas.",
                 ["panchang.videoHub.title"] = "Daily Spiritual Videos & 3D Katha Hub",

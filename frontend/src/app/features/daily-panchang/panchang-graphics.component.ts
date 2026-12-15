@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
 
 const PAD = 8;
 const W = 344;
@@ -49,15 +50,16 @@ function ellipseHeight(x: number, xa: number, xb: number): number {
   styles: [`:host { display: inline-flex; line-height: 0; }`]
 })
 export class MoonPhaseComponent {
+  private readonly locale = inject(LocaleService);
   readonly elongation = input<number | null>(90);
   readonly size = input<number>(64);
   readonly glow = input<boolean>(true);
 
   readonly label = computed(() => {
     const e = this.elongation();
-    if (e === null) return 'Moon phase';
+    if (e === null) return this.locale.t('panchang.gfx.moonPhase');
     const lit = Math.round(((1 - Math.cos((e * Math.PI) / 180)) / 2) * 100);
-    return `Moon about ${lit}% illuminated, ${e < 180 ? 'waxing' : 'waning'}`;
+    return this.locale.tf(e < 180 ? 'panchang.gfx.moonWaxing' : 'panchang.gfx.moonWaning', { pct: this.locale.formatNumber(lit) });
   });
 
   readonly litPath = computed(() => {
@@ -132,6 +134,7 @@ interface ArcLabel { x: number; text: string; anchor: 'start' | 'middle' | 'end'
   `]
 })
 export class SkyArcComponent {
+  private readonly locale = inject(LocaleService);
   readonly HZ = HZ;
   readonly PAD = PAD;
   readonly W = W;
@@ -221,9 +224,9 @@ export class SkyArcComponent {
       const x = this.x(mins);
       return { x, text, anchor: x < PAD + 55 ? 'start' : x > PAD + W - 55 ? 'end' : 'middle' };
     };
-    if (r !== null && this.moonriseText()) out.push(place(r, `☽ उदय ${this.moonriseText()}`));
+    if (r !== null && this.moonriseText()) out.push(place(r, `☽ ${this.locale.t('panchang.chart.rise')} ${this.moonriseText()}`));
     if (s !== null && this.moonsetText()) {
-      const sl = place(s <= this.nextSunrise() ? s : this.nextSunrise(), `☽ अस्त ${this.moonsetText()}`);
+      const sl = place(s <= this.nextSunrise() ? s : this.nextSunrise(), `☽ ${this.locale.t('panchang.chart.set')} ${this.moonsetText()}`);
       out.push(sl);
       // Keep both moon labels readable when rise and set are close together: split them
       // left/right of their midpoint, kept far enough from the edges to stay inside the drawing.
@@ -237,12 +240,13 @@ export class SkyArcComponent {
   });
 
   readonly nowLabel = computed(() => {
-    const t = this.nowText().replace(' (+1d)', '');
-    return t ? `Now · ${t}` : 'Now';
+    const t = this.nowText().replace(/ \(\+1 ?(d|दिन)\)/, '');
+    const now = this.locale.t('panchang.common.now');
+    return t ? `${now} · ${t}` : now;
   });
 
   readonly ariaLabel = computed(
-    () => `Sky path: sunrise ${this.sunriseText()}, sunset ${this.sunsetText()}, moonrise ${this.moonriseText()}, moonset ${this.moonsetText()}`
+    () => this.locale.tf('panchang.gfx.skyPath', { sunrise: this.sunriseText(), sunset: this.sunsetText(), moonrise: this.moonriseText(), moonset: this.moonsetText() })
   );
 
   edgeAnchor(x: number, room: number): 'start' | 'middle' | 'end' {

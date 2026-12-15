@@ -1,6 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LoadingService } from '../../../core/services/loading.service';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-global-loader',
@@ -8,7 +9,7 @@ import { LoadingService } from '../../../core/services/loading.service';
   imports: [CommonModule],
   template: `
     @if (loading.active()) {
-      <div class="global-progress" role="progressbar" aria-label="Loading Panchang data">
+      <div class="global-progress" role="progressbar" [attr.aria-label]="locale.t('panchang.loader.progressLabel')">
         <div class="global-progress-track"></div>
       </div>
     }
@@ -16,10 +17,10 @@ import { LoadingService } from '../../../core/services/loading.service';
       <div class="wakeup-toast" role="status" aria-live="polite">
         <span class="toast-spinner" aria-hidden="true"></span>
         <div class="toast-copy">
-          <strong>सर्फ़र से कनेक्ट हो रहा है…</strong>
-          <span>Waking up Panchang backend &amp; fetching live data…</span>
+          <strong>{{ locale.t('panchang.loader.wakingTitle') }}</strong>
+          <span>{{ locale.t('panchang.loader.wakingDesc') }}</span>
         </div>
-        <button type="button" class="toast-close" aria-label="Dismiss" (click)="dismissed.set(true)">✕</button>
+        <button type="button" class="toast-close" [attr.aria-label]="locale.t('panchang.common.dismiss')" (click)="dismissed.set(true)">✕</button>
       </div>
     }
   `,
@@ -102,6 +103,7 @@ import { LoadingService } from '../../../core/services/loading.service';
 })
 export class GlobalLoaderComponent {
   readonly loading = inject(LoadingService);
+  readonly locale = inject(LocaleService);
   readonly dismissed = signal(false);
 
   constructor() {

@@ -20,11 +20,11 @@ const WEEK_HEAD: Bilingual[] = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="cal" [attr.aria-label]="tx('पर्व कैलेंडर', 'Festival calendar')">
+    <section class="cal" [attr.aria-label]="locale.t('panchang.festivals.calendarAria')">
       <div class="cal-head">
-        <button type="button" class="nav-btn" (click)="shift(-1)" [attr.aria-label]="tx('पिछला महीना', 'Previous month')">‹</button>
+        <button type="button" class="nav-btn" (click)="shift(-1)" [attr.aria-label]="locale.t('panchang.festivals.prevMonth')">‹</button>
         <h2 aria-live="polite">{{ title() }}</h2>
-        <button type="button" class="nav-btn" (click)="shift(1)" [attr.aria-label]="tx('अगला महीना', 'Next month')">›</button>
+        <button type="button" class="nav-btn" (click)="shift(1)" [attr.aria-label]="locale.t('panchang.festivals.nextMonth')">›</button>
       </div>
 
       <div class="grid" role="table" [attr.aria-label]="title()">
@@ -38,14 +38,14 @@ const WEEK_HEAD: Bilingual[] = [
             @for (cell of week; track $index) {
               @if (cell) {
                 <div role="cell" class="cell" [class.today]="cell.isToday" [class.has]="cell.items.length > 0">
-                  <span class="num">{{ cell.day }}</span>
+                  <span class="num">{{ locale.formatNumber(cell.day) }}</span>
                   @for (f of cell.items.slice(0, 2); track f.id) {
-                    <button type="button" class="ev" [class.major]="f.isMajorFestival" (click)="select.emit(f)" [title]="f.nameEnglish">
-                      <span class="ev-dot" aria-hidden="true"></span><span class="ev-name">{{ shortName(f) }}</span>
+                    <button type="button" class="ev" [class.major]="f.isMajorFestival" (click)="select.emit(f)" [title]="festivalName(f)">
+                      <span class="ev-dot" aria-hidden="true"></span><span class="ev-name">{{ festivalName(f) }}</span>
                     </button>
                   }
                   @if (cell.items.length > 2) {
-                    <span class="more">+{{ cell.items.length - 2 }}</span>
+                    <span class="more">+{{ locale.formatNumber(cell.items.length - 2) }}</span>
                   }
                 </div>
               } @else {
@@ -56,17 +56,17 @@ const WEEK_HEAD: Bilingual[] = [
         }
       </div>
 
-      <h3 class="agenda-title">{{ tx('इस माह के पर्व', 'This month') }} ({{ monthItems().length }})</h3>
+      <h3 class="agenda-title">{{ locale.t('panchang.festivals.thisMonth') }} ({{ locale.formatNumber(monthItems().length) }})</h3>
       @if (monthItems().length === 0) {
-        <p class="agenda-empty">{{ tx('इस माह में चुने गए फ़िल्टर से कोई पर्व नहीं।', 'No festivals match your filters this month.') }}</p>
+        <p class="agenda-empty">{{ locale.t('panchang.festivals.noMonthMatches') }}</p>
       } @else {
         <ul class="agenda">
           @for (f of monthItems(); track f.id) {
             <li>
               <button type="button" class="agenda-item" [class.past]="(f.days ?? 0) < 0" (click)="select.emit(f)">
                 <img [src]="f.image" alt="" width="72" height="45" loading="lazy" decoding="async" />
-                <span class="ag-date"><strong>{{ dayOf(f) }}</strong>{{ f.weekday ? L(f.weekday) : '' }}</span>
-                <span class="ag-text"><strong>{{ f.nameHindi }}</strong><small>{{ f.nameEnglish }} · {{ f.tithi }}</small></span>
+                <span class="ag-date"><strong>{{ locale.formatNumber(dayOf(f)) }}</strong>{{ f.weekday ? L(f.weekday) : '' }}</span>
+                <span class="ag-text"><strong>{{ festivalName(f) }}</strong><small>{{ locale.term(f.monthVedic, 'month') }} · {{ locale.term(f.tithi) }}</small></span>
               </button>
             </li>
           }
@@ -131,7 +131,7 @@ export class FestivalCalendarComponent {
 
   readonly title = computed(() => {
     const [y, m] = this.month().split('-').map(Number);
-    return `${this.L(MONTHS[(m || 1) - 1])} ${y}`;
+    return `${this.L(MONTHS[(m || 1) - 1])} ${this.locale.formatNumber(y, { useGrouping: false })}`;
   });
 
   readonly weeks = computed<(CalendarCell | null)[][]>(() => {
@@ -159,11 +159,10 @@ export class FestivalCalendarComponent {
     return weeks;
   });
 
-  tx(hi: string, en: string): string { return this.locale.language() === 'en' ? en : hi; }
-  L(b: Bilingual): string { return this.tx(b.hi, b.en); }
+  L(b: Bilingual): string { return this.locale.language() === 'en' ? b.en : b.hi; }
 
-  shortName(f: FestivalView): string {
-    return this.locale.language() === 'en' ? f.nameEnglish : f.nameHindi;
+  festivalName(f: FestivalView): string {
+    return this.locale.term(this.locale.pick(f.nameHindi, f.nameEnglish), 'month');
   }
 
   dayOf(f: FestivalView): number { return Number(f.dayKey.slice(8, 10)); }

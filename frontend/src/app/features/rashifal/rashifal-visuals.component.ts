@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
+import { localizeTimeText } from '../daily-panchang/panchang-clock.util';
 import {
   PlanetaryTransit,
   RashiForecast,
@@ -31,18 +33,18 @@ interface WheelSector {
       <section class="vis-card wheel-card">
         <div class="vis-head">
           <div>
-            <h3>☸️ {{ isHi() ? 'लाइव ग्रह गोचर चक्र (12 भाव)' : 'Live 12-House Gochar Chakra' }}</h3>
+            <h3>☸️ {{ locale.t('panchang.rashifal.ui.live12HouseGocharChakra') }}</h3>
             <p class="vis-sub">
-              {{ isHi() ? 'चयनित राशि लग्न स्थान (भाव 1) पर — किसी भी भाव पर क्लिक करें' : 'Selected Rashi anchored at House 1 — click any house to inspect or switch' }}
+              {{ locale.t('panchang.rashifal.ui.selectedRashiAnchoredAtHouse1ClickAnyHou') }}
             </p>
           </div>
           <span class="badge-house">
-            🌙 {{ isHi() ? 'चंद्र भाव' : 'Moon' }} H{{ rashi().gocharHouseFromMoon }}
+            🌙 {{ isHi() ? 'चंद्र भाव ' + num(rashi().gocharHouseFromMoon) : 'Moon H' + rashi().gocharHouseFromMoon }}
           </span>
         </div>
 
         <div class="svg-stage">
-          <svg viewBox="0 0 360 360" class="chakra-svg" role="img" aria-label="Vedic 12-House Planetary Transit Wheel">
+          <svg viewBox="0 0 360 360" class="chakra-svg" role="img" [attr.aria-label]="locale.t('panchang.rashifal.ui.vedic12HousePlanetaryTransitWheel')">
             <defs>
               <radialGradient id="chakraCoreGrad" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stop-color="#fff7ed" />
@@ -80,7 +82,7 @@ interface WheelSector {
                   text-anchor="middle"
                   dominant-baseline="central"
                   class="svg-house-num">
-                  H{{ sec.houseNumber }}
+                  {{ isHi() ? num(sec.houseNumber) : 'H' + sec.houseNumber }}
                 </text>
 
                 <!-- Placed Navagrahas in this House (non-overlapping offsets) -->
@@ -113,7 +115,7 @@ interface WheelSector {
               {{ isHi() ? rashi().hindiName : shortEnglish(rashi().englishName) }}
             </text>
             <text x="180" y="204" text-anchor="middle" class="svg-core-score">
-              {{ rashi().favorabilityScore }}% {{ isHi() ? 'शुभता' : 'Score' }}
+              {{ num(rashi().favorabilityScore) }}% {{ locale.t('panchang.rashifal.ui.score') }}
             </text>
           </svg>
         </div>
@@ -128,7 +130,7 @@ interface WheelSector {
               </strong>
               @if (sec.houseNumber > 1) {
                 <button type="button" class="btn-switch-rashi" (click)="rashiSelect.emit(sec.rashi.key)">
-                  {{ isHi() ? 'इस राशि पर जाएँ →' : 'View Sign →' }}
+                  {{ locale.t('panchang.rashifal.ui.viewSign') }}
                 </button>
               }
             </div>
@@ -137,13 +139,13 @@ interface WheelSector {
                 @for (p of sec.planets; track p.planetKey) {
                   <span class="planet-pill" [class]="'tone-' + p.effectTone" [style.border-color]="p.colorHex">
                     <i class="dot" [style.background]="p.colorHex"></i>
-                    {{ isHi() ? p.nameHi : p.nameEn }} ({{ p.degreeInSign.toFixed(1) }}°) • {{ isHi() ? p.effectSummaryHi : p.effectSummaryEn }}
+                    {{ isHi() ? p.nameHi : p.nameEn }} ({{ locale.formatNumber(p.degreeInSign, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }}°) • {{ isHi() ? p.effectSummaryHi : p.effectSummaryEn }}
                   </span>
                 }
               </div>
             } @else {
               <p class="inspect-empty">
-                {{ isHi() ? 'इस भाव में आज कोई ग्रह स्थित नहीं है; राशि स्वामी की दृष्टि से फल सक्रिय है।' : 'No planets transiting this house directly today; governed smoothly by sign ruler.' }}
+                {{ locale.t('panchang.rashifal.ui.noPlanetsTransitingThisHouseDirectlyToda') }}
               </p>
             }
           }
@@ -154,7 +156,7 @@ interface WheelSector {
       <section class="vis-card gauge-card">
         <div class="vis-head">
           <div>
-            <h3>🎯 {{ isHi() ? 'दैनिक भाग्य मीटर व शुभ संकेत' : 'Daily Luck Gauge & Lucky Cues' }}</h3>
+            <h3>🎯 {{ locale.t('panchang.rashifal.ui.dailyLuckGaugeLuckyCues') }}</h3>
             <p class="vis-sub">{{ isHi() ? rashi().houseLabelHi : rashi().houseLabelEn }}</p>
           </div>
           <span class="status-pill" [class]="'st-' + rashi().statusTone">
@@ -163,7 +165,7 @@ interface WheelSector {
         </div>
 
         <div class="gauge-wrap">
-          <svg viewBox="0 0 220 132" class="gauge-svg" aria-label="Favorability Score Gauge">
+          <svg viewBox="0 0 220 132" class="gauge-svg" role="img" [attr.aria-label]="locale.t('panchang.rashifal.ui.favourabilityScoreGauge')">
             <path
               d="M 25 112 A 85 85 0 0 1 195 112"
               fill="none"
@@ -178,9 +180,9 @@ interface WheelSector {
               stroke-linecap="round"
               [attr.stroke-dasharray]="arcLength"
               [attr.stroke-dashoffset]="arcOffset()" />
-            <text x="110" y="88" text-anchor="middle" class="gauge-pct">{{ rashi().favorabilityScore }}%</text>
+            <text x="110" y="88" text-anchor="middle" class="gauge-pct">{{ num(rashi().favorabilityScore) }}%</text>
             <text x="110" y="109" text-anchor="middle" class="gauge-lbl">
-              {{ rashi().isShubhChandrabalam ? (isHi() ? 'शुभ चंद्रबल' : 'Shubh Chandrabalam') : (isHi() ? 'संयम एवं संतुलन' : 'Balanced Caution') }}
+              {{ rashi().isShubhChandrabalam ? (locale.t('panchang.rashifal.ui.shubhChandrabalam')) : (locale.t('panchang.rashifal.ui.balancedCaution')) }}
             </text>
           </svg>
         </div>
@@ -188,7 +190,7 @@ interface WheelSector {
         <!-- Lucky Attributes Swatch Grid -->
         <div class="lucky-swatch-grid">
           <div class="swatch-tile">
-            <span class="swatch-lbl">{{ isHi() ? 'शुभ रंग' : 'Lucky Color' }}</span>
+            <span class="swatch-lbl">{{ locale.t('panchang.rashifal.ui.luckyColor') }}</span>
             <div class="color-swatch-row">
               <span class="color-orb" [style.background]="rashi().luckyColorHex"></span>
               <strong>{{ isHi() ? rashi().luckyColorHi : rashi().luckyColorEn }}</strong>
@@ -196,18 +198,18 @@ interface WheelSector {
           </div>
 
           <div class="swatch-tile">
-            <span class="swatch-lbl">{{ isHi() ? 'लकी अंक' : 'Lucky Number' }}</span>
-            <div class="num-orb">{{ rashi().luckyNumber }}</div>
+            <span class="swatch-lbl">{{ locale.t('panchang.rashifal.ui.luckyNumber') }}</span>
+            <div class="num-orb">{{ num(rashi().luckyNumber) }}</div>
           </div>
 
           <div class="swatch-tile">
-            <span class="swatch-lbl">{{ isHi() ? 'शुभ दिन व रत्न' : 'Day & Gem' }}</span>
+            <span class="swatch-lbl">{{ locale.t('panchang.rashifal.ui.dayGem') }}</span>
             <strong>{{ isHi() ? rashi().luckyDayHi : rashi().luckyDayEn }}</strong>
             <small>{{ isHi() ? rashi().luckyGemHi : rashi().luckyGemEn }}</small>
           </div>
 
           <div class="swatch-tile">
-            <span class="swatch-lbl">{{ isHi() ? 'मित्र राशियाँ' : 'Best Compatibility' }}</span>
+            <span class="swatch-lbl">{{ locale.t('panchang.rashifal.ui.bestCompatibility') }}</span>
             <div class="compat-chips">
               @for (ck of rashi().compatibleKeys; track ck) {
                 <button type="button" class="compat-chip" (click)="rashiSelect.emit(ck)">
@@ -221,12 +223,12 @@ interface WheelSector {
         <!-- Real Panchang Timings Synced -->
         <div class="timing-sync">
           <div class="time-pill good">
-            <span>🟢 {{ isHi() ? 'श्रेष्ठ समय (अभिजीत)' : 'Shubh Window' }}</span>
-            <strong>{{ rashi().bestTimeWindow }}</strong>
+            <span>🟢 {{ locale.t('panchang.rashifal.ui.shubhWindow') }}</span>
+            <strong>{{ time(rashi().bestTimeWindow) }}</strong>
           </div>
           <div class="time-pill warn">
-            <span>🔴 {{ isHi() ? 'सावधानी (राहुकाल)' : 'Caution (Rahu Kaal)' }}</span>
-            <strong>{{ rashi().cautionWindow }}</strong>
+            <span>🔴 {{ locale.t('panchang.rashifal.ui.cautionRahuKaal') }}</span>
+            <strong>{{ time(rashi().cautionWindow) }}</strong>
           </div>
         </div>
       </section>
@@ -235,13 +237,13 @@ interface WheelSector {
       <section class="vis-card radar-card">
         <div class="vis-head">
           <div>
-            <h3>📊 {{ isHi() ? '6-आयामी जीवन संतुलन ग्राफ़' : '6-Pillar Life Balance Radar' }}</h3>
-            <p class="vis-sub">{{ isHi() ? 'प्रेम, करियर, धन, स्वास्थ्य, परिवार व दाम्पत्य' : 'Love, Career, Wealth, Health, Family & Marriage' }}</p>
+            <h3>📊 {{ locale.t('panchang.rashifal.ui.sixPillarRadar') }}</h3>
+            <p class="vis-sub">{{ locale.t('panchang.rashifal.ui.loveCareerWealthHealthFamilyMarriage') }}</p>
           </div>
         </div>
 
         <div class="radar-wrap">
-          <svg viewBox="0 0 280 225" class="radar-svg" role="img" aria-label="6-Category Life Radar Chart">
+          <svg viewBox="0 0 280 225" class="radar-svg" role="img" [attr.aria-label]="locale.t('panchang.rashifal.ui.sixCategoryRadarAria')">
             <!-- Concentric Hexagon Grid Rings -->
             @for (ringPath of radarGridPaths; track ringPath) {
               <polygon [attr.points]="ringPath" fill="none" stroke="#fed7aa" stroke-width="1" />
@@ -283,7 +285,7 @@ interface WheelSector {
                   @for (s of [1, 2, 3, 4, 5]; track s) {
                     <span class="star" [class.full]="m.stars >= s" [class.half]="m.stars >= s - 0.5 && m.stars < s">★</span>
                   }
-                  <strong class="metric-pct">{{ m.scorePercent }}%</strong>
+                  <strong class="metric-pct">{{ num(m.scorePercent) }}%</strong>
                 </span>
               </div>
               <div class="metric-track">
@@ -298,9 +300,9 @@ interface WheelSector {
     <!-- 4. All 12 Rashis Chandrabalam Comparison Strip -->
     <section class="compare-strip">
       <div class="compare-head">
-        <h3>📈 {{ isHi() ? 'सभी 12 राशियों की आज की तुलना (क्लिक करके चुनें)' : 'All 12 Signs Today Comparison (Click to Switch)' }}</h3>
+        <h3>📈 {{ locale.t('panchang.rashifal.ui.all12SignsTodayComparisonClickToSwitch') }}</h3>
         <span class="compare-legend">
-          <i>● {{ isHi() ? 'शुभ चंद्रबल' : 'Favorable Moon' }}</i>
+          <i>● {{ locale.t('panchang.rashifal.ui.favorableMoon') }}</i>
         </span>
       </div>
       <div class="compare-bars">
@@ -310,8 +312,8 @@ interface WheelSector {
             class="cmp-col"
             [class.active]="item.key === rashi().key"
             (click)="rashiSelect.emit(item.key)"
-            [title]="(isHi() ? item.hindiName : item.englishName) + ': ' + item.favorabilityScore + '%'">
-            <span class="cmp-pct">{{ item.favorabilityScore }}%</span>
+            [title]="(isHi() ? item.hindiName : item.englishName) + ': ' + num(item.favorabilityScore) + '%'">
+            <span class="cmp-pct">{{ num(item.favorabilityScore) }}%</span>
             <div class="cmp-bar-bg">
               <div
                 class="cmp-bar-fill"
@@ -572,6 +574,7 @@ interface WheelSector {
   `]
 })
 export class RashifalVisualsComponent {
+  readonly locale = inject(LocaleService);
   readonly rashi = input.required<RashiForecast>();
   readonly allRashis = input.required<RashiForecast[]>();
   readonly planets = input<PlanetaryTransit[]>([]);
@@ -715,6 +718,15 @@ export class RashifalVisualsComponent {
 
   onSectorClick(sec: WheelSector): void {
     this.selectedHouse.set(sec.houseNumber);
+  }
+
+  num(n: number | null | undefined): string {
+    return this.locale.formatNumber(n);
+  }
+
+  /** API time windows ("11:44 AM - 12:26 PM") in the active language. */
+  time(raw: string): string {
+    return localizeTimeText(raw, this.isHi() ? 'hi' : 'en');
   }
 
   shortEnglish(full: string): string {

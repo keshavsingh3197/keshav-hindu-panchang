@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { LocaleService } from './core/services/locale.service';
@@ -28,10 +28,10 @@ import { PanchangService } from './core/services/panchang.service';
     <footer class="app-footer">
       <div class="footer-container">
         <div class="footer-col">
-          <strong><span aria-hidden="true">🕉️</span> पंचांगम् & संस्कृति — {{ creatorName() }} Network</strong>
-          <p>दैनिक वैदिक पंचांग, शुभ मुहूर्त, आज का इतिहास एवं सनातन ज्ञान प्रसार।</p>
+          <strong><span aria-hidden="true">🕉️</span> {{ locale.tf('panchang.footer.brandLine', { creator: creatorName() }) }}</strong>
+          <p>{{ locale.t('panchang.footer.about') }}</p>
         </div>
-        <nav class="footer-links" aria-label="Network sites">
+        <nav class="footer-links" [attr.aria-label]="locale.t('panchang.footer.networkSites')">
           @for (site of footerSites(); track site.key) {
             <a [href]="site.url" target="_blank" rel="noopener">{{ site.name }}</a>
           }
@@ -157,10 +157,9 @@ export class AppComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
   private readonly destroyRef = inject(DestroyRef);
   private readonly mainEl = viewChild<ElementRef<HTMLElement>>('mainEl');
-  /** The static <title> from index.html, used as the suffix for every page title. */
-  private readonly baseTitle = this.title.getTitle();
   private readonly titleKey = signal<string | null>(null);
   private lastPath: string | null = null;
 
@@ -169,8 +168,10 @@ export class AppComponent implements OnInit {
     // follows the visitor's language and any copy served from the config DB.
     effect(() => {
       const key = this.titleKey();
+      const baseTitle = this.locale.t('panchang.meta.title');
       const label = key ? this.locale.t(key).replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
-      this.title.setTitle(label ? `${label} | ${this.baseTitle}` : this.baseTitle);
+      this.title.setTitle(label ? `${label} | ${baseTitle}` : baseTitle);
+      this.meta.updateTag({ name: 'description', content: this.locale.t('panchang.meta.description') });
     });
 
     this.router.events

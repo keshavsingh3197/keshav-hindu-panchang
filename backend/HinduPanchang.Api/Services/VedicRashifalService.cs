@@ -49,7 +49,7 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
     private static readonly RashiProfile[] RashiProfiles =
     [
         new("mesha", 0, "♈", "मेष", "Mesha (Aries)", "मंगल", "Mars", "mars", "अग्नि", "Fire", "#EF4444", "क्षत्रिय", "Chatushpada",
-            "लाल / केसरिया", "Crimson Red", "#DC2626", 9, "मंगलवार", "Tuesday", "मूंगा (Coral)", "Red Coral",
+            "लाल / केसरिया", "Crimson Red", "#DC2626", 9, "मंगलवार", "Tuesday", "मूंगा", "Red Coral",
             ["simha", "dhanu", "mithuna"], "ॐ क्रां क्रीं क्रौं सः भौमाय नमः", "Salutations to radiant Mars for courage and clarity.",
             "हनुमान चालीसा का पाठ करें और लाल फल या गुड़ दान करें।", "Recite Hanuman Chalisa and offer jaggery or red fruits.",
             ["चू", "चे", "चो", "ला", "ली", "लू", "ले", "लो", "आ"], ["Chu", "Che", "Cho", "La", "Li", "Lu", "Le", "Lo", "A/Aa"]),
@@ -59,22 +59,22 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
             "सफेद मिठाई या चावल का दान करें और श्री सूक्त सुनें।", "Offer white sweets/rice and listen to Sri Suktam.",
             ["ई", "ऊ", "ए", "ओ", "वा", "वी", "वू", "वे", "वो"], ["Ee", "Oo", "E", "O", "Va", "Vi", "Vu", "Ve", "Vo"]),
         new("mithuna", 2, "♊", "मिथुन", "Mithuna (Gemini)", "बुध", "Mercury", "mercury", "वायु", "Air", "#22C55E", "शूद्र", "Dwipada",
-            "हरा / पन्ना", "Emerald Green", "#16A34A", 5, "बुधवार", "Wednesday", "पन्ना (Emerald)", "Emerald",
+            "हरा / पन्ना", "Emerald Green", "#16A34A", 5, "बुधवार", "Wednesday", "पन्ना", "Emerald",
             ["tula", "kumbha", "simha"], "ॐ बुं बुधाय नमः", "Salutations to Mercury for intellect, speech, and balance.",
             "गणेश जी को दूर्वा अर्पित करें और हरी मूंग दान करें।", "Offer Durva grass to Lord Ganesha and green moong charity.",
             ["का", "की", "कू", "घ", "ङ", "छ", "के", "को", "हा"], ["Ka", "Ki", "Ku", "Gha", "Ng", "Chha", "Ke", "Ko", "Ha"]),
         new("karka", 3, "♋", "कर्क", "Karka (Cancer)", "चंद्र", "Moon", "moon", "जल", "Water", "#3B82F6", "ब्राह्मण", "Jalachara",
-            "सफेद / मोती", "Pearl Silver", "#E2E8F0", 2, "सोमवार", "Monday", "मोती (Pearl)", "Natural Pearl",
+            "सफेद / मोती", "Pearl Silver", "#E2E8F0", 2, "सोमवार", "Monday", "मोती", "Natural Pearl",
             ["vrishchika", "meena", "vrishabha"], "ॐ सों सोमाय नमः", "Salutations to Moon for peace of mind and intuition.",
             "शिवलिंग पर जल और कच्चा दूध अर्पित करें।", "Offer water and milk abhishekam to Lord Shiva.",
             ["ही", "हू", "हे", "हो", "डा", "डी", "डू", "डे", "डो"], ["Hi", "Hu", "He", "Ho", "Da", "Di", "Du", "De", "Do"]),
         new("simha", 4, "♌", "सिंह", "Simha (Leo)", "सूर्य", "Sun", "sun", "अग्नि", "Fire", "#F59E0B", "क्षत्रिय", "Vanachara",
-            "सुनहरा / नारंगी", "Sunburst Gold", "#EA580C", 1, "रविवार", "Sunday", "माणिक्य (Ruby)", "Ruby",
+            "सुनहरा / नारंगी", "Sunburst Gold", "#EA580C", 1, "रविवार", "Sunday", "माणिक्य", "Ruby",
             ["mesha", "dhanu", "tula"], "ॐ ह्रां ह्रीं ह्रौं सः सूर्याय नमः", "Salutations to Surya for vitality, leadership, and inner light.",
             "प्रातः उगते सूर्य को तांबे के लोटे से अर्घ्य दें।", "Offer morning Arghya to the rising Sun in copper.",
             ["मा", "मी", "मू", "मे", "मो", "टा", "टी", "टू", "टे"], ["Ma", "Mi", "Mu", "Me", "Mo", "Ta", "Ti", "Tu", "Te"]),
         new("kanya", 5, "♍", "कन्या", "Kanya (Virgo)", "बुध", "Mercury", "mercury", "पृथ्वी", "Earth", "#059669", "वैश्य", "Dwipada",
-            "नीला-हरा / हरा", "Sage Green", "#10B981", 5, "बुधवार", "Wednesday", "पन्ना (Emerald)", "Emerald",
+            "नीला-हरा / हरा", "Sage Green", "#10B981", 5, "बुधवार", "Wednesday", "पन्ना", "Emerald",
             ["vrishabha", "makara", "vrishchika"], "ॐ ब्रां ब्रीं ब्रौं सः बुधाय नमः", "Salutations to Mercury for precision, skill, and wisdom.",
             "गाय को हरा चारा खिलाएं और विघ्नहर्ता गणेश का स्मरण करें।", "Feed green fodder to cows and remember Lord Ganesha.",
             ["टो", "पा", "पी", "पू", "ष", "ण", "ठ", "पे", "पो"], ["To", "Pa", "Pi", "Pu", "Sha", "Na", "Tha", "Pe", "Po"]),
@@ -84,27 +84,27 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
             "लक्ष्मी जी के समक्ष घी का दीपक जलाएं और मिश्री अर्पित करें।", "Light a ghee diya for Maa Lakshmi and practice gentle speech.",
             ["रा", "री", "रू", "रे", "रो", "ता", "ती", "तू", "ते"], ["Ra", "Ri", "Ru", "Re", "Ro", "Ta", "Ti", "Tu", "Te"]),
         new("vrishchika", 7, "♏", "वृश्चिक", "Vrishchika (Scorpio)", "मंगल", "Mars", "mars", "जल", "Water", "#B91C1C", "ब्राह्मण", "Keeta",
-            "गहरा लाल / केसरिया", "Deep Saffron", "#C2410C", 9, "मंगलवार", "Tuesday", "मूंगा (Red Coral)", "Red Coral",
+            "गहरा लाल / केसरिया", "Deep Saffron", "#C2410C", 9, "मंगलवार", "Tuesday", "मूंगा", "Red Coral",
             ["karka", "meena", "kanya"], "ॐ भौं भौमाय नमः", "Salutations to Mars for inner resilience and transformation.",
             "भगवान कार्तिकेय या हनुमान जी का स्मरण कर मसूर दान करें।", "Meditate on Hanuman/Kartikeya and offer red lentils.",
             ["तो", "ना", "नी", "नू", "ने", "नो", "या", "यी", "यू"], ["To", "Na", "Ni", "Nu", "Ne", "No", "Ya", "Yi", "Yu"]),
         new("dhanu", 8, "♐", "धनु", "Dhanu (Sagittarius)", "बृहस्पति", "Jupiter", "jupiter", "अग्नि", "Fire", "#D97706", "क्षत्रिय", "Chatushpada",
-            "पीला / सुनहरा", "Saffron Yellow", "#CA8A04", 3, "गुरुवार", "Thursday", "पुखराज (Yellow Sapphire)", "Yellow Sapphire",
+            "पीला / सुनहरा", "Saffron Yellow", "#CA8A04", 3, "गुरुवार", "Thursday", "पुखराज", "Yellow Sapphire",
             ["mesha", "simha", "tula"], "ॐ बृं बृहस्पतये नमः", "Salutations to Guru (Brihaspati) for dharma, luck, and wisdom.",
             "गुरुजनों का आशीर्वाद लें और चने की दाल या हल्दी दान करें।", "Respect mentors and offer yellow gram or turmeric.",
             ["ये", "यो", "भा", "भी", "भू", "धा", "फा", "ढा", "भे"], ["Ye", "Yo", "Bha", "Bhi", "Bhu", "Dha", "Pha", "Dha", "Bhe"]),
         new("makara", 9, "♑", "मकर", "Makara (Capricorn)", "शनि", "Saturn", "saturn", "पृथ्वी", "Earth", "#475569", "वैश्य", "Jalachara",
-            "नीला / स्लेट", "Royal Slate", "#334155", 8, "शनिवार", "Saturday", "नीलम (Blue Sapphire)", "Blue Sapphire",
+            "नीला / स्लेट", "Royal Slate", "#334155", 8, "शनिवार", "Saturday", "नीलम", "Blue Sapphire",
             ["vrishabha", "kanya", "meena"], "ॐ शं शनैश्चराय नमः", "Salutations to Shani Dev for discipline, patience, and justice.",
             "शनिवार को तिल के तेल का दीप पीपल के नीचे जलाएं।", "Light a sesame-oil diya near Peepal on Saturday.",
             ["भो", "जा", "जी", "खी", "खू", "खे", "खो", "गा", "गी"], ["Bho", "Ja", "Ji", "Khi", "Khu", "Khe", "Kho", "Ga", "Gi"]),
         new("kumbha", 10, "♒", "कुंभ", "Kumbha (Aquarius)", "शनि", "Saturn", "saturn", "वायु", "Air", "#2563EB", "शूद्र", "Dwipada",
-            "नीला / बैंगनी", "Indigo Blue", "#1D4ED8", 8, "शनिवार", "Saturday", "नीलम (Blue Sapphire)", "Blue Sapphire",
+            "नीला / बैंगनी", "Indigo Blue", "#1D4ED8", 8, "शनिवार", "Saturday", "नीलम", "Blue Sapphire",
             ["mithuna", "tula", "mesha"], "ॐ प्रां प्रीं प्रौं सः शनैश्चराय नमः", "Salutations to Shani for visionary service and steady growth.",
             "जरूरतमंदों को अन्न-जल या काले तिल का दान करें।", "Share food, water, or black sesame with those in need.",
             ["गू", "गे", "गो", "सा", "सी", "सू", "से", "सो", "दा"], ["Gu", "Ge", "Go", "Sa", "Si", "Su", "Se", "So", "Da"]),
         new("meena", 11, "♓", "मीन", "Meena (Pisces)", "बृहस्पति", "Jupiter", "jupiter", "जल", "Water", "#7C3AED", "ब्राह्मण", "Jalachara",
-            "पीला / सुनहरा पीला", "Amber Gold", "#EAB308", 3, "गुरुवार", "Thursday", "पुखराज (Yellow Sapphire)", "Yellow Sapphire",
+            "पीला / सुनहरा पीला", "Amber Gold", "#EAB308", 3, "गुरुवार", "Thursday", "पुखराज", "Yellow Sapphire",
             ["karka", "vrishchika", "vrishabha"], "ॐ ग्रां ग्रीं ग्रौं सः गुरवे नमः", "Salutations to Jupiter for grace, spirituality, and peace.",
             "विष्णु सहस्रनाम या गायत्री मंत्र का 11 बार जप करें।", "Chant Gayatri Mantra 11 times or Vishnu Sahasranama.",
             ["दी", "दू", "थ", "झ", "ञ", "दे", "दो", "चा", "ची"], ["Di", "Du", "Tha", "Jha", "Gya", "De", "Do", "Cha", "Chi"])
@@ -303,10 +303,10 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
             Varna: rashi.Varna,
             Confidence: confidence,
             ExplanationHi: isResolved
-                ? $"'{queryName}' के प्रथम अक्षर '{pada.SyllableHi}' ({pada.SyllableEn}) के अनुसार आपकी नाम राशि '{rashi.HindiName}', नक्षत्र '{nak.Hindi}' (चरण {pada.Pada}) व राशि स्वामी '{rashi.RulerHi}' हैं।"
+                ? $"'{queryName}' के प्रथम अक्षर '{pada.SyllableHi}' के अनुसार आपकी नाम राशि '{rashi.HindiName}', नक्षत्र '{nak.Hindi}' (चरण {pada.Pada}) व राशि स्वामी '{rashi.RulerHi}' हैं।"
                 : "अपना नाम दर्ज करें ताकि अवकहड़ा चक्र से सटीक राशि व नक्षत्र स्वतः पहचाने जा सकें।",
             ExplanationEn: isResolved
-                ? $"Opening syllable '{pada.SyllableEn}' ({pada.SyllableHi}) maps '{queryName}' to '{rashi.EnglishName}', {nak.English} Pada {pada.Pada} (Lord: {rashi.RulerEn})."
+                ? $"Opening syllable '{pada.SyllableEn}' maps '{queryName}' to '{rashi.EnglishName}', {nak.English} Pada {pada.Pada} (Lord: {rashi.RulerEn})."
                 : "Type your name to detect your Vedic Naam Rashi and Birth Nakshatra Pada automatically.");
     }
 
@@ -466,8 +466,8 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
         var venHouseWeek = ((venusWeek.RashiIndex - rashi.Index + 12) % 12) + 1;
 
         var dailyHi = isShubhMoon
-            ? $"आज {panchang.Vaara} व {panchang.Nakshatra} नक्षत्र में चंद्रमा आपकी राशि से भाव {moonHouse} में गोचर कर रहे हैं। आत्मविश्वास और कार्य-सिद्धि का शुभ योग है; गुरु ({jupiterNow.RashiNameHi}, भाव {jupHouseNow}) के सहयोग से महत्वपूर्ण पहल सफल होगी।"
-            : $"आज चंद्रमा आपकी राशि से भाव {moonHouse} ({panchang.MoonSign}) में हैं, अतः जल्दबाजी के बजाय धैर्य और शांत दिनचर्या अपनाएं। अभिजित समय को प्राथमिकता दें व अनावश्यक बहस टालें।";
+            ? $"आज {HiVaara(panchang.Vaara)} व {HiNakshatra(panchang.Nakshatra)} नक्षत्र में चंद्रमा आपकी राशि से भाव {moonHouse} में गोचर कर रहे हैं। आत्मविश्वास और कार्य-सिद्धि का शुभ योग है; गुरु ({jupiterNow.RashiNameHi}, भाव {jupHouseNow}) के सहयोग से महत्वपूर्ण पहल सफल होगी।"
+            : $"आज चंद्रमा आपकी राशि से भाव {moonHouse} ({HiRashi(panchang.MoonSign)}) में हैं, अतः जल्दबाजी के बजाय धैर्य और शांत दिनचर्या अपनाएं। अभिजित समय को प्राथमिकता दें व अनावश्यक बहस टालें।";
 
         var dailyEn = isShubhMoon
             ? $"Moon transits your auspicious house {moonHouse} today on {panchang.Vaara} ({panchang.Nakshatra}). Supported by Jupiter in house {jupHouseNow}, take initiative during {panchang.AbhijitMuhurat}."
@@ -480,7 +480,7 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
         return new Dictionary<string, RashiTimeframeDto>(StringComparer.OrdinalIgnoreCase)
         {
             ["daily"] = new RashiTimeframeDto("daily", "आज का राशिफल", "Daily",
-                $"आज का {rashi.HindiName} राशिफल ({panchang.Tithi})", $"Daily {rashi.EnglishName} Forecast",
+                $"आज का {rashi.HindiName} राशिफल ({HiTithi(panchang.Tithi)})", $"Daily {rashi.EnglishName} Forecast",
                 dailyHi, dailyEn,
                 $"राशि स्वामी {rashi.RulerHi} मंत्र: {rashi.Mantra}",
                 $"Best momentum window: {panchang.AbhijitMuhurat}. Avoid decisions during Rahu Kaal ({panchang.RahuKaal}).",
@@ -520,6 +520,63 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
         };
     }
 
+    // ── Hindi rendering of Panchang values interpolated into the *Hi* narrative fields ──
+    // PanchangData carries romanised names ("Shukla Shashthi", "Mangalavara (Tuesday)") and
+    // English clock times; without these the Hindi forecast text mixed both languages.
+
+    private static readonly Dictionary<string, string> HiWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Shukla"] = "शुक्ल", ["Krishna"] = "कृष्ण",
+        ["Pratipada"] = "प्रतिपदा", ["Dwitiya"] = "द्वितीया", ["Tritiya"] = "तृतीया", ["Chaturthi"] = "चतुर्थी",
+        ["Panchami"] = "पंचमी", ["Shashthi"] = "षष्ठी", ["Saptami"] = "सप्तमी", ["Ashtami"] = "अष्टमी",
+        ["Navami"] = "नवमी", ["Dashami"] = "दशमी", ["Ekadashi"] = "एकादशी", ["Dwadashi"] = "द्वादशी",
+        ["Trayodashi"] = "त्रयोदशी", ["Chaturdashi"] = "चतुर्दशी", ["Purnima"] = "पूर्णिमा", ["Amavasya"] = "अमावस्या",
+        ["Ravivara"] = "रविवार", ["Somavara"] = "सोमवार", ["Mangalavara"] = "मंगलवार", ["Budhavara"] = "बुधवार",
+        ["Guruvara"] = "गुरुवार", ["Shukravara"] = "शुक्रवार", ["Shanivara"] = "शनिवार",
+    };
+
+    internal static string HiTithi(string? tithi) => TranslateWords(tithi);
+
+    internal static string HiVaara(string? vaara) => TranslateWords(StripParenthetical(vaara));
+
+    internal static string HiNakshatra(string? nakshatra)
+    {
+        var name = StripParenthetical(nakshatra);
+        var hit = NakshatraTable.FirstOrDefault(n => string.Equals(n.English, name, StringComparison.OrdinalIgnoreCase));
+        return hit?.Hindi ?? name;
+    }
+
+    internal static string HiRashi(string? sign)
+    {
+        var head = StripParenthetical(sign);
+        var hit = RashiProfiles.FirstOrDefault(r =>
+            string.Equals(StripParenthetical(r.EnglishName), head, StringComparison.OrdinalIgnoreCase));
+        return hit?.HindiName ?? head;
+    }
+
+    /// <summary>"11:55 AM - 12:37 PM" → "पूर्वाह्न 11:55 - अपराह्न 12:37"; "(+1d)" → "(+1 दिन)".</summary>
+    internal static string HiTime(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var t = System.Text.RegularExpressions.Regex.Replace(text, @"(\d{1,2}:\d{2})\s*AM\b", "पूर्वाह्न $1");
+        t = System.Text.RegularExpressions.Regex.Replace(t, @"(\d{1,2}:\d{2})\s*PM\b", "अपराह्न $1");
+        return t.Replace("(+1d)", "(+1 दिन)");
+    }
+
+    private static string StripParenthetical(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        var idx = value.IndexOf('(');
+        return (idx > 0 ? value[..idx] : value).Trim();
+    }
+
+    private static string TranslateWords(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        return string.Join(' ', value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => HiWords.TryGetValue(w, out var hi) ? hi : w));
+    }
+
     private static string FormatCompatHi(IReadOnlyList<string> keys) =>
         string.Join(", ", keys.Select(k => RashiProfiles.First(r => r.Key == k).HindiName));
 
@@ -527,11 +584,11 @@ public sealed class VedicRashifalService(VedicPanchangCalculator calculator)
         moonHouse is 4 or 8 or 12
             ? ("ध्यान, अधूरे काम निपटाना, वरिष्ठों से परामर्श व स्वास्थ्य विश्राम।",
                $"Focus on completing pending tasks, quiet planning near {bestWindow}, and adequate rest.",
-               $"राहुकाल ({rahuKaal}) में नया बड़ा निवेश, क्रोधपूर्ण बहस या जोखिम भरा निर्णय।",
+               $"राहुकाल ({HiTime(rahuKaal)}) में नया बड़ा निवेश, क्रोधपूर्ण बहस या जोखिम भरा निर्णय।",
                $"Avoid heated arguments, hasty contracts, or heavy spending during Rahu Kaal ({rahuKaal}).")
-            : ($"{bestWindow} के भीतर नए प्रस्ताव, महत्वपूर्ण संवाद व रचनात्मक पहल करें।",
+            : ($"{HiTime(bestWindow)} के भीतर नए प्रस्ताव, महत्वपूर्ण संवाद व रचनात्मक पहल करें।",
                $"Initiate meaningful outreach, proposals, and creative work near {bestWindow}.",
-               $"राहुकाल ({rahuKaal}) में आलस्य, टालमटोल या जल्दबाजी में अनावश्यक खर्च।",
+               $"राहुकाल ({HiTime(rahuKaal)}) में आलस्य, टालमटोल या जल्दबाजी में अनावश्यक खर्च।",
                $"Avoid procrastination or impulsive spending around Rahu Kaal ({rahuKaal}).");
 
     private static (string Tone, string SummaryHi, string SummaryEn) EvaluatePlanetHouseImpact(string planetKey, int house, string rulerKey)

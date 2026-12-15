@@ -54,7 +54,7 @@ export class EcosystemConfigService {
   );
 
   readonly creatorName = computed(() =>
-    this.values()['ecosystem.creatorName'] || this.siteTitle() || 'Panchang Network'
+    this.values()['ecosystem.creatorName'] || this.siteTitle() || 'Keshav Singh'
   );
 
   readonly copyrightNotice = computed(() =>

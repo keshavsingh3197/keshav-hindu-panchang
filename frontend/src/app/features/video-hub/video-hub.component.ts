@@ -12,6 +12,15 @@ import { CentralChannelItem } from '../../core/models/ecosystem.models';
 import { PanchangSiteConfig } from '../../core/models/panchang.models';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
 
+/** Known video categories → UI string keys (unknown admin-defined categories are shown as entered). */
+const CATEGORY_KEYS: Record<string, string> = {
+  all: 'panchang.common.all',
+  'daily news & rashifal': 'panchang.video.cat.dailyNews',
+  'pauranik katha': 'panchang.video.cat.pauranikKatha',
+  'mantra & meditation': 'panchang.video.cat.mantra',
+  'temple darshan': 'panchang.video.cat.templeDarshan',
+};
+
 @Component({
   selector: 'app-video-hub',
   standalone: true,
@@ -19,21 +28,21 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
   template: `
     <div class="video-hub-page">
       <div class="header-box">
-        <span class="hub-tag">🕉️ दैनिक वीडियो एवं समाचार प्रसारण</span>
+        <span class="hub-tag">🕉️ {{ locale.t('panchang.video.kicker') }}</span>
         <h1>{{ locale.t('panchang.videoHub.title') }}</h1>
         <p>
-          {{ siteConfig()?.dailyBroadcastBanner || 'प्रतिदिन नवीनतम पंचांग विश्लेषण, पौराणिक कथाएं, मंत्र जाप और आध्यात्मिक वीडियो देखें।' }}
+          {{ (locale.language() === 'en' && siteConfig()?.dailyBroadcastBanner) || locale.t('panchang.video.banner') }}
         </p>
 
         @if (connectedChannels().length > 0) {
           <div class="channel-bar">
-            <span class="ch-bar-label">Connected Channels:</span>
+            <span class="ch-bar-label">{{ locale.t('panchang.video.connectedChannels') }}</span>
             <button
               type="button"
               class="ch-chip"
               [class.active]="selectedChannel() === 'All'" [attr.aria-pressed]="selectedChannel() === 'All'"
               (click)="selectedChannel.set('All')">
-              All Channels ({{ allVideos().length }})
+              {{ locale.tf('panchang.video.allChannels', { n: locale.formatNumber(allVideos().length) }) }}
             </button>
             @for (ch of connectedChannels(); track ch.id || ch.key) {
               <button
@@ -64,19 +73,19 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
           <div class="featured-meta">
             <div class="meta-top">
               <div class="badges-row">
-                <span class="category-badge">{{ featured.category }}</span>
+                <span class="category-badge">{{ categoryLabel(featured.category) }}</span>
                 @if (featured.format === 'Short') {
-                  <span class="short-badge">⚡ Short</span>
+                  <span class="short-badge">⚡ {{ locale.t('panchang.video.short') }}</span>
                 }
                 @if (featured.dateKey) {
-                  <span class="date-badge">📅 {{ featured.dateKey }}</span>
+                  <span class="date-badge">📅 {{ locale.formatDate(featured.dateKey) }}</span>
                 }
                 @if (featured.isAutoSynced) {
-                  <span class="sync-badge">📡 Auto-Synced</span>
+                  <span class="sync-badge">📡 {{ locale.t('panchang.video.autoSynced') }}</span>
                 }
               </div>
               @if (featured.viewCount > 0) {
-                <span class="view-count">👁️ {{ featured.viewCount | number }} Views</span>
+                <span class="view-count">👁️ {{ locale.tf('panchang.video.views', { n: locale.formatNumber(featured.viewCount) }) }}</span>
               }
             </div>
             <h2 id="featured-title" tabindex="-1" #featuredTitle>{{ featured.title }}</h2>
@@ -85,20 +94,20 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             <div class="channel-attribution">
               <span>📺 {{ featured.channelName || siteConfig()?.broadcastChannelName }}</span>
               <span>•</span>
-              <span>{{ featured.publishedDate | date:'mediumDate' }}</span>
+              <span>{{ locale.formatDate(featured.publishedDate) }}</span>
             </div>
 
             <div class="cta-actions-row">
               @if (featured.channelUrl) {
                 <a [href]="featured.channelUrl" target="_blank" rel="noopener" class="btn-yt-sub">
-                  ▶️ सब्सक्राइब करें (Subscribe Channel)
+                  ▶️ {{ locale.t('panchang.video.subscribe') }}
                 </a>
               }
               <button type="button" (click)="shareVideo(featured)" class="btn-share">
-                📲 शेयर करें (Share)
+                📲 {{ locale.t('panchang.video.share') }}
               </button>
               <button (click)="theaterMode.set(!theaterMode())" class="btn-theater" type="button" [attr.aria-pressed]="theaterMode()">
-                {{ theaterMode() ? '⤢ Standard View' : '⛶ Theater Mode' }}
+                {{ theaterMode() ? '⤢ ' + locale.t('panchang.video.standardView') : '⛶ ' + locale.t('panchang.video.theaterMode') }}
               </button>
             </div>
           </div>
@@ -106,40 +115,40 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       }
 
       <!-- Date Filter Strip (Default: Date-wise view of latest/selected date; toggle All available) -->
-      <section class="date-filter-bar" aria-label="Filter videos by date">
+      <section class="date-filter-bar" [attr.aria-label]="locale.t('panchang.video.filterByDate')">
         <div class="date-mode-row">
           <div class="date-controls-left">
-            <span class="df-label">📅 Date Filter:</span>
+            <span class="df-label">📅 {{ locale.t('panchang.video.dateFilter') }}</span>
             <button
               type="button"
               class="df-btn"
               [disabled]="showAllDates()"
               (click)="shiftDate(-1)"
-              title="Previous day"
-              aria-label="Previous day">
-              ‹ Prev
+              [title]="locale.t('panchang.controls.previousDay')"
+              [attr.aria-label]="locale.t('panchang.controls.previousDay')">
+              ‹ {{ locale.t('panchang.video.prev') }}
             </button>
             <input
               type="date"
               class="df-input"
               [value]="selectedDate()"
               (change)="onDateInput($event)"
-              aria-label="Select date for videos" />
+              [attr.aria-label]="locale.t('panchang.video.selectDate')" />
             <button
               type="button"
               class="df-btn"
               [disabled]="showAllDates()"
               (click)="shiftDate(1)"
-              title="Next day"
-              aria-label="Next day">
-              Next ›
+              [title]="locale.t('panchang.controls.nextDay')"
+              [attr.aria-label]="locale.t('panchang.controls.nextDay')">
+              {{ locale.t('panchang.video.next') }} ›
             </button>
             <button
               type="button"
               class="df-btn"
               [class.active]="!showAllDates() && selectedDate() === todayDateKey()" [attr.aria-pressed]="!showAllDates() && selectedDate() === todayDateKey()"
               (click)="jumpToDate(todayDateKey())">
-              Today
+              {{ locale.t('panchang.today') }}
             </button>
           </div>
 
@@ -148,20 +157,20 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             class="df-all-btn"
             [class.active]="showAllDates()" [attr.aria-pressed]="showAllDates()"
             (click)="toggleAllDates()">
-            {{ showAllDates() ? '✓ Showing All Dates (' + totalAllCount() + ')' : '🌐 All Videos (' + totalAllCount() + ')' }}
+            {{ showAllDates() ? '✓ ' + locale.tf('panchang.video.showingAllDates', { n: locale.formatNumber(totalAllCount()) }) : '🌐 ' + locale.tf('panchang.video.allVideos', { n: locale.formatNumber(totalAllCount()) }) }}
           </button>
         </div>
 
         @if (availableDates().length > 0) {
           <div class="available-dates-row">
-            <span class="avail-lbl">Recent dates with videos:</span>
+            <span class="avail-lbl">{{ locale.t('panchang.video.recentDates') }}</span>
             @for (d of availableDates().slice(0, 8); track d) {
               <button
                 type="button"
                 class="avail-chip"
                 [class.active]="!showAllDates() && selectedDate() === d" [attr.aria-pressed]="!showAllDates() && selectedDate() === d"
                 (click)="jumpToDate(d)">
-                {{ d }}
+                {{ locale.formatDate(d, { day: 'numeric', month: 'short' }) }}
               </button>
             }
           </div>
@@ -176,49 +185,45 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
             [class.active]="selectedCategory() === cat" [attr.aria-pressed]="selectedCategory() === cat"
             (click)="selectCategory(cat)"
             class="cat-tab">
-            {{ cat }}
+            {{ categoryLabel(cat) }}
           </button>
         }
       </div>
 
       <!-- Empty State OR Video Grid -->
       @if (loadingVideos()) {
-        <app-loading-state variant="cards" [count]="6" label="आध्यात्मिक वीडियो लोड हो रहे हैं… / Loading spiritual videos…" />
+        <app-loading-state variant="cards" [count]="6" [label]="locale.t('panchang.video.loading')" />
       } @else if (filteredVideos().length === 0) {
         <section class="empty-videos-card">
           <div class="empty-icon">📺</div>
           @if (!showAllDates() && selectedDate()) {
-            <h3>{{ selectedDate() }} के लिए इस श्रेणी में कोई वीडियो उपलब्ध नहीं है</h3>
-            <p>
-              चयनित दिनांक (<strong>{{ selectedDate() }}</strong>) पर कोई वीडियो सिंक या सेव नहीं है। आप नीचे से सभी दिनांक के वीडियो देख सकते हैं या नवीनतम उपलब्ध दिनांक पर जा सकते हैं:
-            </p>
+            <h3>{{ locale.tf('panchang.video.emptyDateTitle', { date: locale.formatDate(selectedDate()) }) }}</h3>
+            <p>{{ locale.tf('panchang.video.emptyDateDesc', { date: locale.formatDate(selectedDate()) }) }}</p>
           } @else {
-            <h3>अभी इस श्रेणी में कोई सिंक किया गया वीडियो उपलब्ध नहीं है</h3>
-            <p>
-              यूट्यूब चैनलों व AnimStudio Auto-Post से वीडियो यहाँ दिनांक के अनुसार स्वतः सिंक होते हैं।
-            </p>
+            <h3>{{ locale.t('panchang.video.emptyTitle') }}</h3>
+            <p>{{ locale.t('panchang.video.emptyDesc') }}</p>
           }
           <div class="empty-actions">
             @if (!showAllDates() && totalAllCount() > 0) {
               <button type="button" class="btn-admin-sync" (click)="showAllVideos()">
-                🌐 सभी वीडियो देखें (Show All {{ totalAllCount() }})
+                🌐 {{ locale.tf('panchang.video.showAll', { n: locale.formatNumber(totalAllCount()) }) }}
               </button>
               @if (availableDates().length > 0 && availableDates()[0] !== selectedDate()) {
                 <button type="button" class="btn-theater" (click)="jumpToDate(availableDates()[0])">
-                  📅 Latest ({{ availableDates()[0] }})
+                  📅 {{ locale.tf('panchang.video.latest', { date: locale.formatDate(availableDates()[0]) }) }}
                 </button>
               }
             }
             @for (ch of connectedChannels(); track ch.id || ch.key) {
               @if (ch.url) {
                 <a [href]="ch.url" target="_blank" rel="noopener" class="btn-yt-sub">
-                  ▶️ Watch {{ ch.name }}
+                  ▶️ {{ locale.tf('panchang.video.watchChannel', { name: ch.name }) }}
                 </a>
               }
             }
             @if (auth.isAdmin()) {
               <a routerLink="/admin" class="btn-admin-sync">
-                ⚙️ Open Admin Sync Console →
+                ⚙️ {{ locale.t('panchang.video.openAdminSync') }}
               </a>
             }
           </div>
@@ -232,16 +237,16 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
               <div class="thumb-container">
                 <img [src]="vid.thumbnailUrl" [alt]="vid.title" class="video-thumb" loading="lazy" decoding="async" />
                 @if (vid.isAutoSynced) {
-                  <span class="live-chip">📡 {{ vid.format === 'Short' ? 'Short' : 'Auto' }}</span>
+                  <span class="live-chip">📡 {{ vid.format === 'Short' ? locale.t('panchang.video.short') : locale.t('panchang.video.auto') }}</span>
                 }
-                <span class="duration-badge">{{ vid.dateKey || vid.durationMinutes || 'Video' }}</span>
+                <span class="duration-badge">{{ vid.dateKey ? locale.formatDate(vid.dateKey, { day: 'numeric', month: 'short' }) : (vid.durationMinutes || locale.t('panchang.video.video')) }}</span>
                 <div class="play-overlay" aria-hidden="true">▶</div>
                 @if (featuredVideo()?.id === vid.id) {
                   <span class="now-playing-chip">{{ locale.t('panchang.videoHub.nowPlaying') }}</span>
                 }
               </div>
               <div class="card-info">
-                <span class="card-cat">{{ vid.category }}</span>
+                <span class="card-cat">{{ categoryLabel(vid.category) }}</span>
                 <h4>
                   <button
                     type="button"
@@ -252,7 +257,7 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
                 </h4>
                 <div class="card-footer">
                   <span>{{ vid.channelName }}</span>
-                  <span>{{ vid.viewCount > 0 ? (vid.viewCount | number) + ' views' : (vid.dateKey || (vid.publishedDate | date:'MMM d')) }}</span>
+                  <span>{{ vid.viewCount > 0 ? locale.tf('panchang.video.views', { n: locale.formatNumber(vid.viewCount) }) : locale.formatDate(vid.dateKey || vid.publishedDate, { day: 'numeric', month: 'short' }) }}</span>
                 </div>
               </div>
             </article>
@@ -264,15 +269,12 @@ import { LoadingStateComponent } from '../shared/loading/loading-state.component
       @if (ecosystem.studioPortalUrl()) {
         <section class="cross-funnel-card">
           <div class="funnel-content">
-            <span class="pill-funnel">🚀 {{ ecosystem.creatorName() }} Ecosystem</span>
-            <h3>क्या आप भी ऐसे धार्मिक एवं एनिमेटेड वीडियो बनाना चाहते हैं?</h3>
-            <p>
-              हमारे <strong>Studio AI</strong> प्लेटफॉर्म की सहायता से आप मात्र कुछ मिनटों में यूट्यूब और इंस्टाग्राम रील्स के लिए
-              2D/3D एनिमेटेड कहानियां, भजन वीडियो एवं वॉयसओवर तैयार कर सकते हैं।
-            </p>
+            <span class="pill-funnel">🚀 {{ locale.tf('panchang.video.ecosystem', { creator: ecosystem.creatorName() }) }}</span>
+            <h3>{{ locale.t('panchang.video.funnelTitle') }}</h3>
+            <p>{{ locale.t('panchang.video.funnelDesc') }}</p>
           </div>
           <a [href]="ecosystem.studioPortalUrl()" target="_blank" rel="noopener" class="btn-funnel-cta">
-            🎬 Open Studio AI →
+            🎬 {{ locale.t('panchang.video.openStudio') }}
           </a>
         </section>
       }
@@ -810,6 +812,12 @@ export class VideoHubComponent implements OnInit {
    * Panchang's own channels, plus any other channel (e.g. Keshav Singh World) that has videos on the hub
    * because they were published here explicitly from AnimStudio Auto-Post.
    */
+  /** Display label for a video category (the raw value is still what is sent to the API). */
+  categoryLabel(cat: string | null | undefined): string {
+    const key = CATEGORY_KEYS[(cat || '').trim().toLowerCase()];
+    return key ? this.locale.t(key) : (cat || '');
+  }
+
   readonly connectedChannels = computed<CentralChannelItem[]>(() => {
     const result = [...this.ecosystem.panchangChannels()];
     const seen = new Set(result.map(c => (c.name || '').trim().toLowerCase()));

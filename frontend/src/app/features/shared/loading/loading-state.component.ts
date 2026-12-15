@@ -23,10 +23,10 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
         }
       </div>
     } @else if (variant === 'panchang') {
-      <div class="panchang-skel" role="status" aria-busy="true" [attr.aria-label]="label">
+      <div class="panchang-skel" role="status" aria-busy="true" [attr.aria-label]="labelText()">
         <div class="loading-banner">
           <span class="mini-spinner" aria-hidden="true"></span>
-          <span>{{ label }}</span>
+          <span>{{ labelText() }}</span>
         </div>
         <div class="hero-skel">
           <span class="skel-bar w-30 h-sm"></span>
@@ -55,11 +55,11 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
         </div>
       </div>
     } @else if (variant === 'cards') {
-      <div class="cards-skel" role="status" aria-busy="true" [attr.aria-label]="label">
-        @if (label) {
+      <div class="cards-skel" role="status" aria-busy="true" [attr.aria-label]="labelText()">
+        @if (labelText()) {
           <div class="loading-banner">
             <span class="mini-spinner" aria-hidden="true"></span>
-            <span>{{ label }}</span>
+            <span>{{ labelText() }}</span>
           </div>
         }
         <div class="cards-grid">
@@ -74,11 +74,11 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
         </div>
       </div>
     } @else if (variant === 'rows') {
-      <div class="rows-skel" role="status" aria-busy="true" [attr.aria-label]="label">
-        @if (label) {
+      <div class="rows-skel" role="status" aria-busy="true" [attr.aria-label]="labelText()">
+        @if (labelText()) {
           <div class="loading-banner">
             <span class="mini-spinner" aria-hidden="true"></span>
-            <span>{{ label }}</span>
+            <span>{{ labelText() }}</span>
           </div>
         }
         @for (i of items(count); track i) {
@@ -92,7 +92,7 @@ export type PanchangLoadingVariant = 'spinner' | 'cards' | 'rows' | 'panchang';
     } @else {
       <div class="spinner-panel" role="status" aria-busy="true">
         <span class="mini-spinner lg" aria-hidden="true"></span>
-        <span class="spinner-text">{{ label }}</span>
+        <span class="spinner-text">{{ labelText() }}</span>
         @if (hint) {
           <span class="spinner-hint">{{ hint }}</span>
         }
@@ -258,11 +258,16 @@ export class LoadingStateComponent {
   readonly locale = inject(LocaleService);
   @Input() variant: PanchangLoadingVariant = 'spinner';
   @Input() count = 4;
-  @Input() label = 'लोड हो रहा है… Loading…';
+  /** Already-translated label; empty → the generic 'Loading…' text in the active language. */
+  @Input() label = '';
   @Input() hint = '';
   @Input() error: string | null = null;
   @Input() showRetry = true;
   @Output() retry = new EventEmitter<void>();
+
+  labelText(): string {
+    return this.label || this.locale.t('panchang.common.loading');
+  }
 
   items(n: number): number[] {
     return Array.from({ length: Math.min(12, Math.max(1, Math.trunc(n) || 1)) }, (_, i) => i);

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { AdSenseService } from '../../../core/services/adsense.service';
 import { PanchangService } from '../../../core/services/panchang.service';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-ad-slot',
@@ -22,14 +23,14 @@ import { PanchangService } from '../../../core/services/panchang.service';
     } @else if (sponsorReady()) {
       <aside class="sponsor-banner" [class]="'sponsor-banner ad-' + placement()">
         <div class="sponsor-copy">
-          <span class="sponsor-badge">{{ ads()?.sponsorBadge || 'Featured' }}</span>
+          <span class="sponsor-badge">{{ ads()?.sponsorBadge || locale.t('panchang.ads.featured') }}</span>
           <strong class="sponsor-title">{{ ads()?.sponsorTitle }}</strong>
           @if (ads()?.sponsorDescription) {
             <span class="sponsor-desc">{{ ads()?.sponsorDescription }}</span>
           }
         </div>
         <a [href]="sponsorHref()!" target="_blank" rel="noopener sponsored" class="sponsor-cta">
-          {{ ads()?.sponsorCtaText || 'Learn More' }} ->
+          {{ ads()?.sponsorCtaText || locale.t('panchang.ads.learnMore') }} →
         </a>
       </aside>
     }
@@ -71,6 +72,7 @@ import { PanchangService } from '../../../core/services/panchang.service';
 export class AdSlotComponent {
   private readonly panchangService = inject(PanchangService);
   private readonly adSense = inject(AdSenseService);
+  readonly locale = inject(LocaleService);
 
   readonly placement = input<'header' | 'infeed' | 'sidebar' | 'footer'>('infeed');
 
@@ -83,7 +85,7 @@ export class AdSlotComponent {
   });
   readonly slotId = computed(() => this.adSense.slotForPlacement(this.ads(), this.placement()));
   readonly adReady = computed(() => !!this.ads()?.adsEnabled && !!this.clientId() && !!this.slotId());
-  readonly adLabel = computed(() => this.ads()?.adLabel?.trim() || 'Advertisement');
+  readonly adLabel = computed(() => this.ads()?.adLabel?.trim() || this.locale.t('panchang.ads.advertisement'));
   readonly sponsorHref = computed(() => this.adSense.safeSponsorUrl(this.ads()?.sponsorUrl));
   readonly sponsorReady = computed(() => {
     const cfg = this.ads();

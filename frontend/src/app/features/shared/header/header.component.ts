@@ -16,7 +16,7 @@ import { LocaleService } from '../../../core/services/locale.service';
           <span class="brand-sub">{{ locale.t('panchang.brand.sub') }}</span>
         </a>
 
-        <nav class="nav-links" aria-label="Primary">
+        <nav class="nav-links" [attr.aria-label]="locale.t('panchang.nav.primaryLabel')">
           <a routerLink="/panchang" routerLinkActive="active-nav" ariaCurrentWhenActive="page">{{ locale.t('panchang.nav.home') }}</a>
           <a routerLink="/rashifal" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🔮</span> {{ locale.t('panchang.nav.rashifal') }}</a>
           <a routerLink="/videos" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🎥</span> {{ locale.t('panchang.nav.videoHub') }}</a>
@@ -49,12 +49,12 @@ import { LocaleService } from '../../../core/services/locale.service';
             <div class="user-chip">
               <span class="user-avatar" aria-hidden="true">{{ auth.user()?.displayName?.charAt(0) || 'U' }}</span>
               <span class="user-name">{{ auth.user()?.displayName }}</span>
-              <span class="user-role">{{ auth.user()?.roles?.[0] || 'User' }}</span>
-              <button (click)="logout()" class="btn-logout" title="Sign out">Sign Out</button>
+              <span class="user-role">{{ roleLabel(auth.user()?.roles?.[0]) }}</span>
+              <button (click)="logout()" class="btn-logout" [title]="locale.t('panchang.auth.signOut')">{{ locale.t('panchang.auth.signOut') }}</button>
             </div>
           } @else {
             <button (click)="login()" class="btn-sso-login">
-              <span>Sign in with SSO</span>
+              <span>{{ locale.t('panchang.auth.signInSso') }}</span>
             </button>
           }
         </div>
@@ -256,6 +256,15 @@ import { LocaleService } from '../../../core/services/locale.service';
 export class HeaderComponent {
   auth = inject(AuthService);
   readonly locale = inject(LocaleService);
+
+  roleLabel(role: string | undefined): string {
+    switch ((role || '').toLowerCase()) {
+      case 'admin': return this.locale.t('panchang.role.admin');
+      case 'editor': return this.locale.t('panchang.role.editor');
+      case 'viewer': return this.locale.t('panchang.role.viewer');
+      default: return role || this.locale.t('panchang.role.user');
+    }
+  }
 
   login(): void {
     this.auth.loginRedirect();

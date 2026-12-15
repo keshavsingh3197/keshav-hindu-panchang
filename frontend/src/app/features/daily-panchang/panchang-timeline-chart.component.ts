@@ -1,9 +1,12 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { PanchangTimelineData, PanchangTimelineSegment } from '../../core/models/panchang.models';
+import { LocaleService } from '../../core/services/locale.service';
 import { ClockFormatMode, formatMinutesAsClock, formatMinutesRange } from './panchang-clock.util';
 
 interface PlacedSegment {
   seg: PanchangTimelineSegment;
+  /** Full label in the active language. */
+  label: string;
   left: number;
   width: number;
   lane: number;
@@ -29,20 +32,33 @@ const SHORT_LABELS: Record<string, string> = {
   'amrit kaal': 'Amrit', 'brahma muhurta': 'Brahma'
 };
 
+/** First few user-perceived characters (grapheme-safe so Devanagari matras stay attached). */
+function abbreviate(text: string): string {
+  const max = /[\u0900-\u097F]/.test(text) ? 4 : 3;
+  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
+  if (!Seg) return text.slice(0, 3);
+  const out: string[] = [];
+  for (const g of new Seg(undefined, { granularity: 'grapheme' }).segment(text)) {
+    if (out.length >= max) break;
+    out.push(g.segment);
+  }
+  return out.join('').trim();
+}
+
 @Component({
   selector: 'app-panchang-timeline-chart',
   standalone: true,
   template: `
-    <section class="chart-card" aria-label="24-hour sunrise-to-sunrise Panchang timeline">
+    <section class="chart-card" [attr.aria-label]="locale.t('panchang.chart.sectionLabel')">
       <div class="chart-head">
         <div>
-          <h3>📊 24 घंटे का पंचांग ग्राफ · Shuddhi &amp; Dosha Timeline</h3>
+          <h3>📊 {{ locale.t('panchang.chart.heading') }}</h3>
           <p class="chart-sub">
-            सूर्योदय {{ fmtTime(timeline().dayStartMinutes) }} → सूर्यास्त {{ fmtTime(timeline().sunsetMinutes) }} → अगला सूर्योदय {{ fmtTime(timeline().dayEndMinutes) }}
+            {{ locale.t('panchang.sun.sunrise') }} {{ fmtTime(timeline().dayStartMinutes) }} → {{ locale.t('panchang.sun.sunset') }} {{ fmtTime(timeline().sunsetMinutes) }} → {{ locale.t('panchang.chart.nextSunrise') }} {{ fmtTime(timeline().dayEndMinutes) }}
           </p>
         </div>
         <button type="button" class="btn-toggle" (click)="toggleVisibility.emit()" [attr.aria-expanded]="visible()" [attr.aria-controls]="visible() ? 'panchang-timeline-shell' : null">
-          {{ visible() ? 'Hide chart ▲' : 'Show chart ▼' }}
+          {{ visible() ? locale.t('panchang.chart.hide') : locale.t('panchang.chart.show') }}
         </button>
       </div>
 
@@ -61,10 +77,10 @@ const SHORT_LABELS: Record<string, string> = {
           }
 
           <div class="row">
-            <div class="lbl">दिन / रात्रि</div>
+            <div class="lbl">{{ locale.t('panchang.chart.dayNight') }}</div>
             <div class="lane sky">
-              <div class="day" [style.width.%]="sunsetPercent()"><span>☀️ दिन · Day</span></div>
-              <div class="night"><span>🌙 रात्रि · Night</span></div>
+              <div class="day" [style.width.%]="sunsetPercent()"><span>☀️ {{ locale.t('panchang.chart.day') }}</span></div>
+              <div class="night"><span>🌙 {{ locale.t('panchang.chart.night') }}</span></div>
               @if (nowPercent() !== null) {
                 <i class="now-line" [style.left.%]="nowPercent()"></i>
               }
@@ -85,8 +101,8 @@ const SHORT_LABELS: Record<string, string> = {
                     [style.left.%]="it.left"
                     [style.width.%]="it.width"
                     [style.top.px]="3 + it.lane * 30"
-                    [attr.aria-label]="it.seg.category + ' · ' + it.seg.label + ': ' + fmtRange(it.seg.startMinutes, it.seg.endMinutes)"
-                    [title]="it.seg.label + ': ' + fmtRange(it.seg.startMinutes, it.seg.endMinutes)"
+                    [attr.aria-label]="locale.term(it.seg.category) + ' · ' + it.label + ': ' + fmtRange(it.seg.startMinutes, it.seg.endMinutes)"
+                    [title]="it.label + ': ' + fmtRange(it.seg.startMinutes, it.seg.endMinutes)"
                     (mouseenter)="hovered.set(it.seg)"
                     (focus)="hovered.set(it.seg)"
                     (click)="hovered.set(it.seg)">
@@ -113,19 +129,19 @@ const SHORT_LABELS: Record<string, string> = {
 
         <div class="foot">
           <div class="legend">
-            <span><i class="dot limb"></i> पंचांग अंग · Limb spans</span>
-            <span><i class="dot shubh"></i> शुभ · Auspicious</span>
-            <span><i class="dot ashubh"></i> अशुभ / दोष · Avoid</span>
+            <span><i class="dot limb"></i> {{ locale.t('panchang.chart.legendLimb') }}</span>
+            <span><i class="dot shubh"></i> {{ locale.t('panchang.timings.auspicious') }}</span>
+            <span><i class="dot ashubh"></i> {{ locale.t('panchang.chart.legendAvoid') }}</span>
             @if (nowPercent() !== null) {
-              <span><i class="dot now"></i> अभी · Now</span>
+              <span><i class="dot now"></i> {{ locale.t('panchang.common.now') }}</span>
             }
           </div>
           <div class="inspector" aria-live="polite">
             @if (hovered(); as sel) {
-              <strong>{{ sel.category }} · {{ sel.label }}</strong>
+              <strong>{{ locale.term(sel.category) }} · {{ segLabel(sel) }}</strong>
               <span>{{ fmtRange(sel.startMinutes, sel.endMinutes) }}</span>
             } @else {
-              <span class="muted">किसी भी पट्टी पर टैप करें · Tap any bar for exact times</span>
+              <span class="muted">{{ locale.t('panchang.chart.tapHint') }}</span>
             }
           </div>
         </div>
@@ -195,6 +211,7 @@ const SHORT_LABELS: Record<string, string> = {
   `]
 })
 export class PanchangTimelineChartComponent {
+  readonly locale = inject(LocaleService);
   readonly timeline = input.required<PanchangTimelineData>();
   readonly clockMode = input<ClockFormatMode>('12h');
   readonly visible = input<boolean>(true);
@@ -245,17 +262,17 @@ export class PanchangTimelineChartComponent {
   readonly rows = computed<TrackRow[]>(() => {
     const tl = this.timeline();
     return [
-      this.pack('तिथि', 'Tithi', tl.tithiBars),
-      this.pack('नक्षत्र', 'Nakshatra', tl.nakshatraBars),
-      this.pack('योग', 'Yoga', tl.yogaBars),
-      this.pack('करण', 'Karana', tl.karanaBars),
-      this.pack('शुभ समय', 'Shubh Muhurat', tl.auspiciousBands),
-      this.pack('दोष / अशुभ', 'Dosha / Avoid', tl.doshaBands)
+      this.pack(this.locale.t('panchang.card.tithi'), this.locale.t('panchang.card.tithi'), tl.tithiBars),
+      this.pack(this.locale.t('panchang.card.nakshatra'), this.locale.t('panchang.card.nakshatra'), tl.nakshatraBars, 'nakshatra'),
+      this.pack(this.locale.t('panchang.card.yoga'), this.locale.t('panchang.card.yoga'), tl.yogaBars),
+      this.pack(this.locale.t('panchang.card.karana'), this.locale.t('panchang.card.karana'), tl.karanaBars),
+      this.pack(this.locale.t('panchang.timings.auspicious'), this.locale.t('panchang.chart.shubhMuhurat'), tl.auspiciousBands),
+      this.pack(this.locale.t('panchang.chart.legendAvoid'), this.locale.t('panchang.chart.legendAvoid'), tl.doshaBands)
     ].filter(r => r.items.length);
   });
 
   /** Places overlapping bars on separate sub-lanes so no two bars ever cover each other. */
-  private pack(title: string, hint: string, segs: PanchangTimelineSegment[] | undefined): TrackRow {
+  private pack(title: string, hint: string, segs: PanchangTimelineSegment[] | undefined, kind: 'nakshatra' | 'general' = 'general'): TrackRow {
     const laneEnds: number[] = [];
     const items = [...(segs ?? [])]
       .sort((a, b) => a.startMinutes - b.startMinutes)
@@ -267,9 +284,9 @@ export class PanchangTimelineChartComponent {
         let lane = laneEnds.findIndex(end => end <= left + 0.25);
         if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
         laneEnds[lane] = right;
-        const text = SHORT_LABELS[seg.label.toLowerCase()] ?? seg.label;
+        const text = this.locale.term(SHORT_LABELS[seg.label.toLowerCase()] ?? seg.label, kind);
         const size: PlacedSegment['size'] = width < 3.2 ? 'xs' : width < 9 ? 'sm' : 'md';
-        return { seg, left, width, lane, text, abbr: text.slice(0, 3), size };
+        return { seg, left, width, lane, text, label: this.locale.term(seg.label, kind), abbr: abbreviate(text), size };
       });
     return { title, hint, lanes: Math.max(1, laneEnds.length), items };
   }
@@ -285,10 +302,10 @@ export class PanchangTimelineChartComponent {
       const edge = left < 8 ? ' edge-l' : left > 92 ? ' edge-r' : '';
       raw.push({ key, left, text, cls: cls + edge, title });
     };
-    add('mr', this.moonriseMinutes(), `☽ उदय ${this.fmtShort(this.moonriseMinutes())}`, 'moon', 'Moonrise');
-    add('ms', this.moonsetMinutes(), `☽ अस्त ${this.fmtShort(this.moonsetMinutes())}`, 'moon', 'Moonset');
+    add('mr', this.moonriseMinutes(), `☽ ${this.locale.t('panchang.chart.rise')} ${this.fmtShort(this.moonriseMinutes())}`, 'moon', this.locale.t('panchang.sun.moonrise'));
+    add('ms', this.moonsetMinutes(), `☽ ${this.locale.t('panchang.chart.set')} ${this.fmtShort(this.moonsetMinutes())}`, 'moon', this.locale.t('panchang.sun.moonset'));
     const n = this.nowMinutes();
-    if (n !== null) add('now', n, `अभी ${this.fmtShort(n)}`, 'now', 'Current time at this location');
+    if (n !== null) add('now', n, `${this.locale.t('panchang.common.now')} ${this.fmtShort(n)}`, 'now', this.locale.t('panchang.chart.nowTitle'));
     // Stagger pins whose rendered pills would overlap (pixel extents, honouring edge anchoring).
     const lw = this.laneWidth();
     const extent = (p: Omit<Pin, 'level'>): [number, number] => {
@@ -313,29 +330,33 @@ export class PanchangTimelineChartComponent {
     const out: Tick[] = [];
     if (this.clockMode() === 'vedic') {
       for (let k = 1; k < 8; k++) {
-        out.push({ left: this.pct(tl.dayStartMinutes + k * 180), text: `${k * 7.5} Gh`, major: k % 2 === 0 });
+        out.push({ left: this.pct(tl.dayStartMinutes + k * 180), text: `${this.locale.formatNumber(k * 7.5)} ${this.locale.t('panchang.chart.ghatiShort')}`, major: k % 2 === 0 });
       }
       return out;
     }
     const first = Math.ceil((tl.dayStartMinutes + 30) / 180) * 180;
     for (let m = first; m <= tl.dayEndMinutes - 30; m += 180) {
       const h = Math.floor((m % 1440) / 60);
-      const text = this.clockMode() === '12h' ? `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}` : `${String(this.clockMode() === '24+' && m >= 1440 ? h + 24 : h).padStart(2, '0')}:00`;
+      const text = this.clockMode() === '12h' ? (this.locale.language() === 'hi' ? `${h < 12 ? 'पूर्वाह्न' : 'अपराह्न'} ${h % 12 === 0 ? 12 : h % 12}` : `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`) : `${String(this.clockMode() === '24+' && m >= 1440 ? h + 24 : h).padStart(2, '0')}:00`;
       out.push({ left: this.pct(m), text, major: h % 6 === 0 });
     }
     return out;
   });
 
   fmtTime(mins: number): string {
-    return formatMinutesAsClock(mins, this.clockMode(), this.timeline().dayStartMinutes);
+    return formatMinutesAsClock(mins, this.clockMode(), this.timeline().dayStartMinutes, this.locale.language());
   }
 
   private fmtShort(mins: number | null | undefined): string {
     if (mins === null || mins === undefined) return '';
-    return this.fmtTime(mins).replace(' (+1d)', '');
+    return this.fmtTime(mins).replace(/ \(\+1 ?(d|दिन)\)/, '');
   }
 
   fmtRange(startMins: number, endMins: number): string {
-    return formatMinutesRange(startMins, endMins, this.clockMode(), this.timeline().dayStartMinutes);
+    return formatMinutesRange(startMins, endMins, this.clockMode(), this.timeline().dayStartMinutes, this.locale.language());
+  }
+
+  segLabel(seg: PanchangTimelineSegment): string {
+    return this.locale.term(seg.label, seg.category === 'Nakshatra' ? 'nakshatra' : 'general');
   }
 }

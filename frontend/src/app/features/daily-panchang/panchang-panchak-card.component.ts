@@ -1,12 +1,13 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
 import { PanchakDetails } from '../../core/models/panchang.models';
 import { ClockFormatMode, convertDisplayString } from './panchang-clock.util';
 
 const PANCHAK_NAKSHATRAS = [
   { key: 'dhanishta', hi: 'धनिष्ठा (उत्तरार्ध)', en: 'Dhanishta (½)' },
   { key: 'shatabhisha', hi: 'शतभिषा', en: 'Shatabhisha' },
-  { key: 'purva bhadrapada', hi: 'पूर्व भाद्रपद', en: 'Purva Bhadrapada' },
-  { key: 'uttara bhadrapada', hi: 'उत्तर भाद्रपद', en: 'Uttara Bhadrapada' },
+  { key: 'purva bhadrapada', hi: 'पूर्वा भाद्रपद', en: 'Purva Bhadrapada' },
+  { key: 'uttara bhadrapada', hi: 'उत्तरा भाद्रपद', en: 'Uttara Bhadrapada' },
   { key: 'revati', hi: 'रेवती', en: 'Revati' }
 ];
 
@@ -16,47 +17,44 @@ const PANCHAK_NAKSHATRAS = [
   standalone: true,
   template: `
     @if (panchak(); as pk) {
-      <section class="pk" [class.on]="pk.isActive" [class.off]="!pk.isActive" aria-label="Panchak status and timings">
+      <section class="pk" [class.on]="pk.isActive" [class.off]="!pk.isActive" [attr.aria-label]="locale.t('panchang.panchak.sectionLabel')">
         <div class="head">
           <span class="emblem" aria-hidden="true">{{ pk.isActive ? '⚠️' : '✅' }}</span>
           <div class="title">
-            <span class="kicker">पंचक विचार · {{ pk.isActive ? 'Panchak alert' : 'Panchak status' }}</span>
-            <h3>{{ pk.isActive ? pk.typeNameHindi + ' (' + pk.typeName + ')' : 'पंचक मुक्त दिन (Panchak free today)' }}</h3>
+            <span class="kicker">{{ pk.isActive ? locale.t('panchang.panchak.alert') : locale.t('panchang.panchak.status') }}</span>
+            <h3>{{ pk.isActive ? locale.pick(pk.typeNameHindi, pk.typeName) : locale.t('panchang.panchak.freeToday') }}</h3>
           </div>
-          <span class="status">{{ pk.statusBadgeHindi }} · {{ pk.statusBadge }}</span>
+          <span class="status">{{ locale.pick(pk.statusBadgeHindi, pk.statusBadge) }}</span>
         </div>
 
-        <p class="sum-hi">{{ pk.summaryHindi }}</p>
-        <p class="sum-en">{{ pk.summaryEnglish }}</p>
+        <p class="sum-hi">{{ locale.pick(pk.summaryHindi, pk.summaryEnglish) }}</p>
 
         @if (pk.startDateDisplay && pk.endDateDisplay) {
           <ol class="window">
             <li>
-              <span class="w-lbl">{{ pk.isActive ? 'प्रारंभ · Begins' : 'अगला प्रारंभ · Next begins' }}</span>
-              <strong>{{ pk.startDateDisplay }}</strong>
+              <span class="w-lbl">{{ pk.isActive ? locale.t('panchang.panchak.begins') : locale.t('panchang.panchak.nextBegins') }}</span>
+              <strong>{{ dateText(pk.startDateKey, pk.startDateDisplay) }}</strong>
               <span class="clock">{{ t(pk.startTimeDisplay) }}</span>
             </li>
             <li class="arrow" aria-hidden="true">→</li>
             <li>
-              <span class="w-lbl">{{ pk.isActive ? 'समाप्ति · Ends' : 'अगली समाप्ति · Next ends' }}</span>
-              <strong>{{ pk.endDateDisplay }}</strong>
+              <span class="w-lbl">{{ pk.isActive ? locale.t('panchang.panchak.ends') : locale.t('panchang.panchak.nextEnds') }}</span>
+              <strong>{{ dateText(pk.endDateKey, pk.endDateDisplay) }}</strong>
               <span class="clock">{{ t(pk.endTimeDisplay) }}</span>
             </li>
             <li class="type">
-              <span class="w-lbl">{{ pk.isActive ? 'प्रकार · Type' : 'अगला प्रकार · Next type' }}</span>
-              <strong>{{ pk.typeNameHindi }}</strong>
-              <span class="clock">{{ pk.typeName }}</span>
+              <span class="w-lbl">{{ pk.isActive ? locale.t('panchang.panchak.type') : locale.t('panchang.panchak.nextType') }}</span>
+              <strong>{{ locale.pick(pk.typeNameHindi, pk.typeName) }}</strong>
             </li>
           </ol>
         }
 
         @if (pk.isActive) {
-          <div class="naks" aria-label="Five Panchak nakshatras">
+          <div class="naks" [attr.aria-label]="locale.t('panchang.panchak.fiveNakshatras')">
             @for (nak of nakshatras; track nak.key; let i = $index) {
               <div class="nak" [class.current]="pk.currentNakshatra.toLowerCase().includes(nak.key)">
                 <span class="n-idx">{{ i + 1 }}</span>
-                <span class="n-hi">{{ nak.hi }}</span>
-                <small>{{ nak.en }}</small>
+                <span class="n-hi">{{ locale.language() === 'hi' ? nak.hi : nak.en }}</span>
               </div>
             }
           </div>
@@ -64,8 +62,7 @@ const PANCHAK_NAKSHATRAS = [
 
         @if (pk.guidanceHindi || pk.guidanceEnglish) {
           <div class="guide">
-            <div><strong>मार्गदर्शन:</strong> {{ pk.guidanceHindi }}</div>
-            <div class="g-en">{{ pk.guidanceEnglish }}</div>
+            <div><strong>{{ locale.t('panchang.panchak.guidance') }}</strong> {{ locale.pick(pk.guidanceHindi, pk.guidanceEnglish) }}</div>
           </div>
         }
       </section>
@@ -103,12 +100,20 @@ const PANCHAK_NAKSHATRAS = [
   `]
 })
 export class PanchangPanchakCardComponent {
+  readonly locale = inject(LocaleService);
   readonly panchak = input<PanchakDetails | null | undefined>(null);
   readonly clockMode = input<ClockFormatMode>('12h');
   readonly sunriseMinutes = input<number>(406);
   readonly nakshatras = PANCHAK_NAKSHATRAS;
 
   t(raw: string): string {
-    return convertDisplayString(raw, this.clockMode(), this.sunriseMinutes());
+    return convertDisplayString(raw, this.clockMode(), this.sunriseMinutes(), this.locale.language());
+  }
+
+  /** Date in the active language from the yyyy-MM-dd key; the API's display text is English-only. */
+  dateText(key: string | null | undefined, fallback: string): string {
+    return key && /^\d{4}-\d{2}-\d{2}$/.test(key)
+      ? this.locale.formatDate(key, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+      : fallback;
   }
 }

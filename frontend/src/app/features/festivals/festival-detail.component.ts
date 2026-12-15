@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { LocaleService } from '../../core/services/locale.service';
-import { Bilingual, CATEGORY_LABELS, DEITY_LABELS, FestivalView, MONTHS, REGION_LABELS, buildIcs, parseDayKey } from './festival-meta';
+import { Bilingual, CATEGORY_LABELS, DEITY_LABELS, FestivalView, REGION_LABELS, buildIcs, festivalImageAlt } from './festival-meta';
 
 /** Modal detail view for one festival (native <dialog>, so focus trap and Esc come for free). */
 @Component({
@@ -12,8 +12,8 @@ import { Bilingual, CATEGORY_LABELS, DEITY_LABELS, FestivalView, MONTHS, REGION_
       @if (festival(); as f) {
         <div class="dlg-shell">
           <div class="dlg-media">
-            <img [src]="f.image" [alt]="f.imageAlt" width="480" height="300" decoding="async" />
-            <button type="button" class="dlg-close" (click)="close()" [attr.aria-label]="tx('बंद करें', 'Close')">✕</button>
+            <img [src]="f.image" [alt]="imageAlt(f)" width="480" height="300" decoding="async" />
+            <button type="button" class="dlg-close" (click)="close()" [attr.aria-label]="locale.t('panchang.festivals.detailClose')">✕</button>
             <div class="dlg-media-caption">
               <span class="chip">{{ L(categoryLabel(f)) }}</span>
               <span class="chip chip-count" [class.today]="f.days === 0">{{ countdown(f) }}</span>
@@ -22,60 +22,59 @@ import { Bilingual, CATEGORY_LABELS, DEITY_LABELS, FestivalView, MONTHS, REGION_
 
           <div class="dlg-body">
             <header>
-              <h2 id="fx-dlg-title">{{ f.nameHindi }}</h2>
-              <p class="eng">{{ f.nameEnglish }}</p>
+              <h2 id="fx-dlg-title">{{ festivalName(f) }}</h2>
             </header>
 
             <dl class="facts">
-              <div><dt>{{ tx('तिथि (ग्रेगोरियन)', 'Date') }}</dt><dd><time [attr.datetime]="f.dayKey">{{ longDate(f) }}</time></dd></div>
-              <div><dt>{{ tx('हिन्दू तिथि', 'Tithi') }}</dt><dd>{{ f.tithi }}</dd></div>
-              <div><dt>{{ tx('हिन्दू मास', 'Hindu month') }}</dt><dd>{{ f.monthVedic }}@if (f.paksha) { · {{ L(f.paksha) }} }</dd></div>
+              <div><dt>{{ locale.t('panchang.festivals.detailDate') }}</dt><dd><time [attr.datetime]="f.dayKey">{{ longDate(f) }}</time></dd></div>
+              <div><dt>{{ locale.t('panchang.festivals.detailTithi') }}</dt><dd>{{ locale.term(f.tithi) }}</dd></div>
+              <div><dt>{{ locale.t('panchang.festivals.detailMonth') }}</dt><dd>{{ locale.term(f.monthVedic, 'month') }}@if (f.paksha) { · {{ L(f.paksha) }} }</dd></div>
               @if (f.vikramSamvat) {
-                <div><dt>{{ tx('विक्रम संवत्', 'Vikram Samvat') }}</dt><dd>{{ f.vikramSamvat }}</dd></div>
+                <div><dt>{{ locale.t('panchang.festivals.detailVs') }}</dt><dd>{{ locale.formatNumber(f.vikramSamvat, { useGrouping: false }) }}</dd></div>
               }
-              <div><dt>{{ tx('आराध्य', 'Deity') }}</dt><dd>{{ L(deityLabel(f)) }}</dd></div>
-              <div><dt>{{ tx('क्षेत्र', 'Region') }}</dt><dd>{{ regionText(f) }}</dd></div>
+              <div><dt>{{ locale.t('panchang.festivals.deity') }}</dt><dd>{{ L(deityLabel(f)) }}</dd></div>
+              <div><dt>{{ locale.t('panchang.festivals.region') }}</dt><dd>{{ regionText(f) }}</dd></div>
             </dl>
 
             <section class="dlg-section">
-              <h3><span aria-hidden="true">🪔</span> {{ tx('महत्व', 'Significance') }}</h3>
+              <h3><span aria-hidden="true">🪔</span> {{ locale.t('panchang.festivals.detailSignificance') }}</h3>
               <p>{{ f.description }}</p>
             </section>
             @if (f.ritualsAndPujaVidhi) {
               <section class="dlg-section puja">
-                <h3><span aria-hidden="true">🌺</span> {{ tx('पूजा विधि एवं अनुष्ठान', 'Puja vidhi & rituals') }}</h3>
+                <h3><span aria-hidden="true">🌺</span> {{ locale.t('panchang.festivals.detailPuja') }}</h3>
                 <p>{{ f.ritualsAndPujaVidhi }}</p>
               </section>
             }
             @if (f.fastingRules) {
               <section class="dlg-section fast">
-                <h3><span aria-hidden="true">🍃</span> {{ tx('व्रत नियम', 'Fasting rules') }}</h3>
+                <h3><span aria-hidden="true">🍃</span> {{ locale.t('panchang.festivals.detailFasting') }}</h3>
                 <p>{{ f.fastingRules }}</p>
               </section>
             }
             @if (f.verificationSource) {
               <p class="verify">
                 <span aria-hidden="true">✔</span>
-                {{ tx('तिथि स्रोत:', 'Date source:') }} {{ f.verificationSource }}
+                {{ locale.t('panchang.festivals.dateSource') }} {{ f.verificationSource }}
                 @if (safeUrl(f.verificationUrl); as url) {
-                  · <a [href]="url" target="_blank" rel="noopener noreferrer">{{ tx('मिलान करें ↗', 'Cross-check ↗') }}</a>
+                  · <a [href]="url" target="_blank" rel="noopener noreferrer">{{ locale.t('panchang.festivals.crossCheck') }}</a>
                 }
               </p>
             }
 
             <div class="dlg-actions">
               <button type="button" class="btn primary" (click)="downloadIcs(f)">
-                <span aria-hidden="true">📅</span> {{ tx('कैलेंडर में जोड़ें', 'Add to calendar') }}
+                <span aria-hidden="true">📅</span> {{ locale.t('panchang.festivals.addToCalendar') }}
               </button>
               <button type="button" class="btn" (click)="share(f)">
-                <span aria-hidden="true">🔗</span> {{ tx('साझा करें', 'Share') }}
+                <span aria-hidden="true">🔗</span> {{ locale.t('panchang.festivals.share') }}
               </button>
               <span class="status" role="status" aria-live="polite">{{ status() }}</span>
             </div>
 
-            <nav class="dlg-nav" [attr.aria-label]="tx('अन्य पर्व', 'Other festivals')">
-              <button type="button" class="btn ghost" [disabled]="!hasPrev()" (click)="step.emit(-1)">‹ {{ tx('पिछला', 'Previous') }}</button>
-              <button type="button" class="btn ghost" [disabled]="!hasNext()" (click)="step.emit(1)">{{ tx('अगला', 'Next') }} ›</button>
+            <nav class="dlg-nav" [attr.aria-label]="locale.t('panchang.festivals.otherFestivals')">
+              <button type="button" class="btn ghost" [disabled]="!hasPrev()" (click)="step.emit(-1)">‹ {{ locale.t('panchang.festivals.prev') }}</button>
+              <button type="button" class="btn ghost" [disabled]="!hasNext()" (click)="step.emit(1)">{{ locale.t('panchang.festivals.next') }} ›</button>
             </nav>
           </div>
         </div>
@@ -171,26 +170,25 @@ export class FestivalDetailComponent {
     });
   }
 
-  tx(hi: string, en: string): string { return this.locale.language() === 'en' ? en : hi; }
-  L(b: Bilingual): string { return this.tx(b.hi, b.en); }
+  L(b: Bilingual): string { return this.locale.language() === 'en' ? b.en : b.hi; }
+  festivalName(f: FestivalView): string { return this.locale.term(this.locale.pick(f.nameHindi, f.nameEnglish), 'month'); }
+  imageAlt(f: FestivalView): string { return festivalImageAlt(f, this.locale.language()); }
   categoryLabel(f: FestivalView): Bilingual { return CATEGORY_LABELS[f.kind]; }
   deityLabel(f: FestivalView): Bilingual { return DEITY_LABELS[f.deity]; }
   regionText(f: FestivalView): string { return f.regions.map(r => this.L(REGION_LABELS[r])).join(', '); }
 
   longDate(f: FestivalView): string {
-    const p = parseDayKey(f.dayKey);
-    if (!p) return f.date;
-    const day = f.weekday ? `${this.L(f.weekday)}, ` : '';
-    return `${day}${p.d} ${this.L(MONTHS[p.m - 1])} ${p.y}`;
+    if (!f.dayKey) return f.date;
+    return this.locale.formatDate(f.dayKey, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   countdown(f: FestivalView): string {
     const d = f.days;
-    if (d === null) return this.tx('आगामी', 'Upcoming');
-    if (d === 0) return this.tx('आज', 'Today');
-    if (d === 1) return this.tx('कल', 'Tomorrow');
-    if (d > 1) return this.tx(`${d} दिन शेष`, `In ${d} days`);
-    return this.tx(`${-d} दिन पहले`, `${-d} days ago`);
+    if (d === null) return this.locale.t('panchang.festivals.upcoming');
+    if (d === 0) return this.locale.t('panchang.today');
+    if (d === 1) return this.locale.t('panchang.festivals.tomorrow');
+    if (d > 1) return this.locale.tf('panchang.festivals.daysLeft', { n: this.locale.formatNumber(d) });
+    return this.locale.tf('panchang.festivals.daysAgo', { n: this.locale.formatNumber(-d) });
   }
 
   /** Only https links from the API become clickable. */
@@ -210,7 +208,7 @@ export class FestivalDetailComponent {
   }
 
   downloadIcs(f: FestivalView): void {
-    const ics = buildIcs(f, new Date());
+    const ics = buildIcs(f, new Date(), this.locale.language());
     if (!ics) return;
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
@@ -218,25 +216,25 @@ export class FestivalDetailComponent {
     a.download = `${(f.id || 'festival').replace(/[^A-Za-z0-9-]/g, '') || 'festival'}.ics`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.flash(this.tx('कैलेंडर फ़ाइल डाउनलोड हुई', 'Calendar file downloaded'));
+    this.flash(this.locale.t('panchang.festivals.icsDownloaded'));
   }
 
   async share(f: FestivalView): Promise<void> {
     const url = new URL(window.location.href);
     url.searchParams.set('festival', f.id);
     const link = url.toString();
-    const title = `${f.nameHindi} (${f.nameEnglish})`;
+    const title = this.festivalName(f);
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title, text: title, url: link });
         return;
       }
       await navigator.clipboard.writeText(link);
-      this.flash(this.tx('लिंक कॉपी हो गया', 'Link copied'));
+      this.flash(this.locale.t('panchang.festivals.linkCopied'));
     } catch (err) {
       // A dismissed share sheet is not an error worth reporting.
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      this.flash(this.tx('लिंक कॉपी नहीं हो सका', 'Could not copy the link'));
+      this.flash(this.locale.t('panchang.festivals.linkCopyFailed'));
     }
   }
 

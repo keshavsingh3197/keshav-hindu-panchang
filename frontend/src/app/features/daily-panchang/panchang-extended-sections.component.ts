@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
 import { CommonModule } from '@angular/common';
 import { PanchangData } from '../../core/models/panchang.models';
 import { ClockFormatMode, convertDisplayString, formatMinutesAsClock, formatMinutesRange, rangeInDayFrame } from './panchang-clock.util';
@@ -28,34 +29,34 @@ const STORAGE_KEY = 'panchang.accordions.v1';
     @if (panchang(); as p) {
       <section class="more-header-bar">
         <div>
-          <h3>🔎 Detailed Astronomical Tables &amp; "More" Jyotish Sections</h3>
-          <p class="more-sub">Click any panel to expand/collapse (saved locally) or switch Day/Night tabs.</p>
+          <h3>🔎 {{ locale.t('panchang.ext.heading') }}</h3>
+          <p class="more-sub">{{ locale.t('panchang.ext.sub') }}</p>
         </div>
         <div class="more-actions">
-          <button type="button" class="btn-chip" (click)="setAll(true)">Expand All</button>
-          <button type="button" class="btn-chip" (click)="setAll(false)">Collapse All</button>
+          <button type="button" class="btn-chip" (click)="setAll(true)">{{ locale.t('panchang.ext.expandAll') }}</button>
+          <button type="button" class="btn-chip" (click)="setAll(false)">{{ locale.t('panchang.ext.collapseAll') }}</button>
         </div>
       </section>
 
       <!-- 1. Choghadiya (Day & Night) -->
       <div class="acc-card">
-        <button type="button" class="acc-head" (click)="toggle('choghadiya')">
-          <span><strong>🕐 Choghadiya (Day &amp; Night Muhurats)</strong> — शुभ कार्य एवं यात्रा</span>
+        <button type="button" class="acc-head" (click)="toggle('choghadiya')" [attr.aria-expanded]="isOpen('choghadiya')">
+          <span><strong>🕐 {{ locale.t('panchang.ext.chogTitle') }}</strong> — {{ locale.t('panchang.choghadiya.sub') }}</span>
           <span class="acc-arrow">{{ isOpen('choghadiya') ? '▾' : '▸' }}</span>
         </button>
         @if (isOpen('choghadiya')) {
           <div class="acc-body">
             <div class="tab-bar">
-              <button type="button" class="tab-btn" [class.active]="chogTab() === 'day'" (click)="chogTab.set('day')">☀️ Day Choghadiya (Sunrise–Sunset)</button>
-              <button type="button" class="tab-btn" [class.active]="chogTab() === 'night'" (click)="chogTab.set('night')">🌙 Night Choghadiya (Sunset–Next Sunrise)</button>
+              <button type="button" class="tab-btn" [class.active]="chogTab() === 'day'" (click)="chogTab.set('day')">☀️ {{ locale.t('panchang.ext.chogDay') }}</button>
+              <button type="button" class="tab-btn" [class.active]="chogTab() === 'night'" (click)="chogTab.set('night')">🌙 {{ locale.t('panchang.ext.chogNight') }}</button>
             </div>
             <div class="period-grid">
               @for (chog of (chogTab() === 'day' ? p.dayChoghadiya : p.nightChoghadiya); track chog.timeRange) {
                 <div class="period-pill" [class.is-shubh]="chog.type === 'Shubh'" [class.is-ashubh]="chog.type !== 'Shubh'" [class.is-now]="isNowRange(chog.timeRange)">
-                  @if (isNowRange(chog.timeRange)) { <em class="now-tag">अभी · Now</em> }
-                  <strong>{{ chog.name }}</strong>
+                  @if (isNowRange(chog.timeRange)) { <em class="now-tag">{{ locale.t('panchang.common.now') }}</em> }
+                  <strong>{{ term(chog.name) }}</strong>
                   <span>{{ convertStr(chog.timeRange) }}</span>
-                  <small>{{ chog.type }}</small>
+                  <small>{{ term(chog.type) }}</small>
                 </div>
               }
             </div>
@@ -66,23 +67,23 @@ const STORAGE_KEY = 'panchang.accordions.v1';
       <!-- 2. Planetary Hora (Day & Night) -->
       @if (p.dayHora?.length || p.nightHora?.length) {
         <div class="acc-card">
-          <button type="button" class="acc-head" (click)="toggle('hora')">
-            <span><strong>🪐 Planetary Hora (24-Hour Lords)</strong> — Day &amp; Night Rulership</span>
+          <button type="button" class="acc-head" (click)="toggle('hora')" [attr.aria-expanded]="isOpen('hora')">
+            <span><strong>🪐 {{ locale.t('panchang.ext.horaTitle') }}</strong> — {{ locale.t('panchang.ext.horaSub') }}</span>
             <span class="acc-arrow">{{ isOpen('hora') ? '▾' : '▸' }}</span>
           </button>
           @if (isOpen('hora')) {
             <div class="acc-body">
               <div class="tab-bar">
-                <button type="button" class="tab-btn" [class.active]="horaTab() === 'day'" (click)="horaTab.set('day')">☀️ Day Horas (12)</button>
-                <button type="button" class="tab-btn" [class.active]="horaTab() === 'night'" (click)="horaTab.set('night')">🌙 Night Horas (12)</button>
+                <button type="button" class="tab-btn" [class.active]="horaTab() === 'day'" (click)="horaTab.set('day')">☀️ {{ locale.t('panchang.ext.horaDay') }}</button>
+                <button type="button" class="tab-btn" [class.active]="horaTab() === 'night'" (click)="horaTab.set('night')">🌙 {{ locale.t('panchang.ext.horaNight') }}</button>
               </div>
               <div class="period-grid">
                 @for (h of (horaTab() === 'day' ? (p.dayHora ?? []) : (p.nightHora ?? [])); track h.startMinutes) {
                   <div class="period-pill" [class.is-shubh]="h.quality === 'Shubh'" [class.is-ashubh]="h.quality === 'Ashubh'" [class.is-now]="isNowMinutes(h.startMinutes, h.endMinutes)">
-                    @if (isNowMinutes(h.startMinutes, h.endMinutes)) { <em class="now-tag">अभी · Now</em> }
-                    <strong><span class="glyph" aria-hidden="true">{{ planetGlyph(h.planet) }}</span> {{ h.planet }} ({{ h.planetSanskrit }})</strong>
+                    @if (isNowMinutes(h.startMinutes, h.endMinutes)) { <em class="now-tag">{{ locale.t('panchang.common.now') }}</em> }
+                    <strong><span class="glyph" aria-hidden="true">{{ planetGlyph(h.planet) }}</span> {{ locale.language() === 'hi' ? term(h.planetSanskrit || h.planet) : h.planet }}</strong>
                     <span>{{ fmtRange(h.startMinutes, h.endMinutes) }}</span>
-                    <small>{{ h.bestFor }}</small>
+                    <small>{{ term(h.bestFor) }}</small>
                   </div>
                 }
               </div>
@@ -94,39 +95,39 @@ const STORAGE_KEY = 'panchang.accordions.v1';
       @if (p.extended; as ex) {
         <!-- 3. Pancha-Anga Full-Day Transitions & 4 Nakshatra Padas -->
         <div class="acc-card">
-          <button type="button" class="acc-head" (click)="toggle('transitions')">
-            <span><strong>🌗 Rashi, 4 Nakshatra Padas &amp; Full-Day Transitions</strong> (Sunrise → Next Sunrise)</span>
+          <button type="button" class="acc-head" (click)="toggle('transitions')" [attr.aria-expanded]="isOpen('transitions')">
+            <span><strong>🌗 {{ locale.t('panchang.ext.transTitle') }}</strong> {{ locale.t('panchang.ext.transSub') }}</span>
             <span class="acc-arrow">{{ isOpen('transitions') ? '▾' : '▸' }}</span>
           </button>
           @if (isOpen('transitions')) {
             <div class="acc-body two-col-grid">
               <div class="mini-table">
-                <h4>Tithi Transitions ({{ ex.tithiPercentElapsedAtSunrise }}% over at Sunrise)</h4>
+                <h4>{{ locale.tf('panchang.ext.tithiTransitions', { pct: locale.formatNumber(ex.tithiPercentElapsedAtSunrise) }) }}</h4>
                 @for (item of ex.tithiTransitions; track item.name + item.startMinutesFromMidnight) {
-                  <div class="kv-row"><span>{{ item.name }}</span><strong>{{ item.isFullNight ? 'Full Night' : 'Upto ' + convertEnd(item.endMinutesFromMidnight) }}</strong></div>
+                  <div class="kv-row"><span>{{ term(item.name) }}</span><strong>{{ upto(item.isFullNight, item.endMinutesFromMidnight) }}</strong></div>
                 }
-                <h4>Nakshatra Transitions ({{ ex.nakshatraPercentElapsedAtSunrise }}% over at Sunrise)</h4>
+                <h4>{{ locale.tf('panchang.ext.nakshatraTransitions', { pct: locale.formatNumber(ex.nakshatraPercentElapsedAtSunrise) }) }}</h4>
                 @for (item of ex.nakshatraTransitions; track item.name + item.startMinutesFromMidnight) {
-                  <div class="kv-row"><span>{{ item.name }}</span><strong>{{ item.isFullNight ? 'Full Night' : 'Upto ' + convertEnd(item.endMinutesFromMidnight) }}</strong></div>
+                  <div class="kv-row"><span>{{ term(item.name, 'nakshatra') }}</span><strong>{{ upto(item.isFullNight, item.endMinutesFromMidnight) }}</strong></div>
                 }
-                <h4>Yoga &amp; Karana Transitions</h4>
+                <h4>{{ locale.t('panchang.ext.yogaKaranaTransitions') }}</h4>
                 @for (item of ex.yogaTransitions; track item.name + item.startMinutesFromMidnight) {
-                  <div class="kv-row"><span>Yoga: {{ item.name }}</span><strong>{{ item.isFullNight ? 'Full Night' : 'Upto ' + convertEnd(item.endMinutesFromMidnight) }}</strong></div>
+                  <div class="kv-row"><span>{{ locale.t('panchang.card.yoga') }}: {{ term(item.name) }}</span><strong>{{ upto(item.isFullNight, item.endMinutesFromMidnight) }}</strong></div>
                 }
                 @for (item of ex.karanaTransitions; track item.name + item.startMinutesFromMidnight) {
-                  <div class="kv-row"><span>Karana: {{ item.name }}</span><strong>{{ item.isFullNight ? 'Full Night' : 'Upto ' + convertEnd(item.endMinutesFromMidnight) }}</strong></div>
+                  <div class="kv-row"><span>{{ locale.t('panchang.card.karana') }}: {{ term(item.name) }}</span><strong>{{ upto(item.isFullNight, item.endMinutesFromMidnight) }}</strong></div>
                 }
               </div>
 
               <div class="mini-table">
-                <h4>Nakshatra Pada Quarters &amp; Moon Sign</h4>
+                <h4>{{ locale.t('panchang.ext.padasMoonSign') }}</h4>
                 @for (pada of ex.nakshatraPadas; track pada.name + pada.startMinutesFromMidnight) {
-                  <div class="kv-row"><span>{{ pada.name }}</span><strong>{{ pada.isFullNight ? 'Full Night' : 'Upto ' + convertEnd(pada.endMinutesFromMidnight) }}</strong></div>
+                  <div class="kv-row"><span>{{ term(pada.name, 'nakshatra') }}</span><strong>{{ upto(pada.isFullNight, pada.endMinutesFromMidnight) }}</strong></div>
                 }
                 @for (ms of ex.moonSignTransitions; track ms.name + ms.startMinutesFromMidnight) {
-                  <div class="kv-row accent-row"><span>Moonsign: {{ ms.name }}</span><strong>{{ ms.isFullNight ? 'Full Night' : 'Upto ' + convertEnd(ms.endMinutesFromMidnight) }}</strong></div>
+                  <div class="kv-row accent-row"><span>{{ locale.t('panchang.sun.moonSign') }}: {{ term(ms.name) }}</span><strong>{{ upto(ms.isFullNight, ms.endMinutesFromMidnight) }}</strong></div>
                 }
-                <div class="kv-row accent-row"><span>Surya Nakshatra</span><strong>{{ ex.suryaNakshatra }}</strong></div>
+                <div class="kv-row accent-row"><span>{{ locale.t('panchang.ext.suryaNakshatra') }}</span><strong>{{ term(ex.suryaNakshatra, 'nakshatra') }}</strong></div>
               </div>
             </div>
           }
@@ -134,29 +135,29 @@ const STORAGE_KEY = 'panchang.accordions.v1';
 
         <!-- 4. Extended Auspicious & Inauspicious Timings -->
         <div class="acc-card">
-          <button type="button" class="acc-head" (click)="toggle('extendedMuhurat')">
-            <span><strong>⏳ Complete Muhurats</strong> — Sandhya, Vijaya, Godhuli, Nishita, Varjyam, Dur Muhurtam, Baana, Panchaka</span>
+          <button type="button" class="acc-head" (click)="toggle('extendedMuhurat')" [attr.aria-expanded]="isOpen('extendedMuhurat')">
+            <span><strong>⏳ {{ locale.t('panchang.ext.completeMuhurats') }}</strong> — {{ locale.t('panchang.ext.completeMuhuratsSub') }}</span>
             <span class="acc-arrow">{{ isOpen('extendedMuhurat') ? '▾' : '▸' }}</span>
           </button>
           @if (isOpen('extendedMuhurat')) {
             <div class="acc-body two-col-grid">
               <div class="mini-table">
-                <h4>Additional Auspicious Timings</h4>
-                <div class="kv-row good"><span>Pratah Sandhya</span><strong>{{ convertStr(ex.pratahSandhya) }}</strong></div>
-                <div class="kv-row good"><span>Vijaya Muhurta</span><strong>{{ convertStr(ex.vijayaMuhurat) }}</strong></div>
-                <div class="kv-row good"><span>Godhuli Muhurta</span><strong>{{ convertStr(ex.godhuliMuhurat) }}</strong></div>
-                <div class="kv-row good"><span>Sayahna Sandhya</span><strong>{{ convertStr(ex.sayahnaSandhya) }}</strong></div>
-                <div class="kv-row good"><span>Nishita Muhurta</span><strong>{{ convertStr(ex.nishitaMuhurat) }}</strong></div>
-                <div class="kv-row good"><span>Ravi Yoga</span><strong>{{ ex.raviYoga }}</strong></div>
+                <h4>{{ locale.t('panchang.ext.additionalAuspicious') }}</h4>
+                <div class="kv-row good"><span>{{ locale.t('panchang.ext.pratahSandhya') }}</span><strong>{{ convertStr(ex.pratahSandhya) }}</strong></div>
+                <div class="kv-row good"><span>{{ locale.t('panchang.ext.vijayaMuhurta') }}</span><strong>{{ convertStr(ex.vijayaMuhurat) }}</strong></div>
+                <div class="kv-row good"><span>{{ locale.t('panchang.ext.godhuliMuhurta') }}</span><strong>{{ convertStr(ex.godhuliMuhurat) }}</strong></div>
+                <div class="kv-row good"><span>{{ locale.t('panchang.ext.sayahnaSandhya') }}</span><strong>{{ convertStr(ex.sayahnaSandhya) }}</strong></div>
+                <div class="kv-row good"><span>{{ locale.t('panchang.ext.nishitaMuhurta') }}</span><strong>{{ convertStr(ex.nishitaMuhurat) }}</strong></div>
+                <div class="kv-row good"><span>{{ locale.t('panchang.ext.raviYoga') }}</span><strong>{{ term(convertStr(ex.raviYoga)) }}</strong></div>
               </div>
               <div class="mini-table">
-                <h4>Dosha &amp; Inauspicious Windows</h4>
-                <div class="kv-row bad"><span>Varjyam (Thyajyam)</span><strong>{{ convertStr(ex.varjyam) }}</strong></div>
-                <div class="kv-row bad"><span>Dur Muhurtam</span><strong>{{ convertStr(ex.durMuhurtam) }}</strong></div>
-                <div class="kv-row bad"><span>Panchaka Status</span><strong>{{ ex.panchakStatus }}</strong></div>
-                <div class="kv-row bad"><span>Baana</span><strong>{{ ex.baana }}</strong></div>
-                <div class="kv-row"><span>Anandadi Yoga</span><strong>{{ ex.anandadiYoga }}</strong></div>
-                <div class="kv-row"><span>Tamil Yoga</span><strong>{{ ex.tamilYoga }}</strong></div>
+                <h4>{{ locale.t('panchang.ext.doshaWindows') }}</h4>
+                <div class="kv-row bad"><span>{{ locale.t('panchang.ext.varjyam') }}</span><strong>{{ convertStr(ex.varjyam) }}</strong></div>
+                <div class="kv-row bad"><span>{{ locale.t('panchang.ext.durMuhurtam') }}</span><strong>{{ convertStr(ex.durMuhurtam) }}</strong></div>
+                <div class="kv-row bad"><span>{{ locale.t('panchang.ext.panchakaStatus') }}</span><strong>{{ panchakStatusText(ex) }}</strong></div>
+                <div class="kv-row bad"><span>{{ locale.t('panchang.ext.baana') }}</span><strong>{{ term(ex.baana) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.info.anandadiYoga') }}</span><strong>{{ term(ex.anandadiYoga) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.info.tamilYoga') }}</span><strong>{{ term(ex.tamilYoga) }}</strong></div>
               </div>
             </div>
           }
@@ -164,27 +165,27 @@ const STORAGE_KEY = 'panchang.accordions.v1';
 
         <!-- 5. Samvat, Ritu, Ayana, Epochs & Exact Ayanamsha -->
         <div class="acc-card">
-          <button type="button" class="acc-head" (click)="toggle('epochs')">
-            <span><strong>📜 Lunar Month, Ritu, Ayana, Epochs &amp; Exact Lahiri Ayanamsha</strong></span>
+          <button type="button" class="acc-head" (click)="toggle('epochs')" [attr.aria-expanded]="isOpen('epochs')">
+            <span><strong>📜 {{ locale.t('panchang.ext.epochsTitle') }}</strong></span>
             <span class="acc-arrow">{{ isOpen('epochs') ? '▾' : '▸' }}</span>
           </button>
           @if (isOpen('epochs')) {
             <div class="acc-body two-col-grid">
               <div class="mini-table">
-                <div class="kv-row"><span>Dinamana (Day Length)</span><strong>{{ ex.dinamana }}</strong></div>
-                <div class="kv-row"><span>Ratrimana (Night Length)</span><strong>{{ ex.ratrimana }}</strong></div>
-                <div class="kv-row"><span>Madhyahna (Solar Noon)</span><strong>{{ convertStr(ex.madhyahna) }}</strong></div>
-                <div class="kv-row"><span>Drik / Vedic Ritu</span><strong>{{ ex.ritu }}</strong></div>
-                <div class="kv-row"><span>Ayana</span><strong>{{ ex.ayana }}</strong></div>
-                <div class="kv-row"><span>Deity / Swami (Tithi · Nak)</span><strong>{{ ex.tithiSwami }} · {{ ex.nakshatraSwami }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.dinamana') }}</span><strong>{{ convertStr(ex.dinamana) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.ratrimana') }}</span><strong>{{ convertStr(ex.ratrimana) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.madhyahna') }}</span><strong>{{ convertStr(ex.madhyahna) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.ritu') }}</span><strong>{{ term(ex.ritu) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.ayana') }}</span><strong>{{ term(ex.ayana) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.swami') }}</span><strong>{{ term(ex.tithiSwami) }} · {{ term(ex.nakshatraSwami) }}</strong></div>
               </div>
               <div class="mini-table">
-                <div class="kv-row"><span>Lahiri Ayanamsha</span><strong>{{ ex.lahiriAyanamsaDeg.toFixed(6) }}°</strong></div>
-                <div class="kv-row"><span>Kaliyuga Year</span><strong>{{ ex.kaliyugaYear }}</strong></div>
-                <div class="kv-row"><span>Kali Ahargana</span><strong>{{ ex.kaliAhargana }} days</strong></div>
-                <div class="kv-row"><span>Julian Day / MJD</span><strong>JD {{ ex.julianDay }} / MJD {{ ex.modifiedJulianDay }}</strong></div>
-                <div class="kv-row"><span>National Civil Date (Shaka)</span><strong>{{ ex.nationalCivilDate }}</strong></div>
-                <div class="kv-row"><span>Twilight (Civil / Nautical / Astr)</span><strong>{{ convertStr(ex.civilDawn) }} / {{ convertStr(ex.nauticalDawn) }} / {{ convertStr(ex.astronomicalDawn) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.lahiriAyanamsha') }}</span><strong>{{ locale.formatNumber(ex.lahiriAyanamsaDeg, { minimumFractionDigits: 6, maximumFractionDigits: 6 }) }}°</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.kaliyugaYear') }}</span><strong>{{ ex.kaliyugaYear }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.kaliAhargana') }}</span><strong>{{ locale.tf('panchang.ext.days', { n: ex.kaliAhargana }) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.julianDay') }}</span><strong>JD {{ ex.julianDay }} / MJD {{ ex.modifiedJulianDay }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.nationalCivilDate') }}</span><strong>{{ term(ex.nationalCivilDate, 'month') }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.twilight') }}</span><strong>{{ convertStr(ex.civilDawn) }} / {{ convertStr(ex.nauticalDawn) }} / {{ convertStr(ex.astronomicalDawn) }}</strong></div>
               </div>
             </div>
           }
@@ -192,21 +193,21 @@ const STORAGE_KEY = 'panchang.accordions.v1';
 
         <!-- 6. Nivas & Shool -->
         <div class="acc-card">
-          <button type="button" class="acc-head" (click)="toggle('nivasShool')">
-            <span><strong>🧭 Nivas &amp; Shool (Travel Direction, Agnivasa, Shivavasa)</strong></span>
+          <button type="button" class="acc-head" (click)="toggle('nivasShool')" [attr.aria-expanded]="isOpen('nivasShool')">
+            <span><strong>🧭 {{ locale.t('panchang.ext.nivasTitle') }}</strong></span>
             <span class="acc-arrow">{{ isOpen('nivasShool') ? '▾' : '▸' }}</span>
           </button>
           @if (isOpen('nivasShool')) {
             <div class="acc-body two-col-grid">
               <div class="mini-table">
-                <div class="kv-row"><span>Disha Shool</span><strong>{{ ex.dishaShool }}</strong></div>
-                <div class="kv-row"><span>Nakshatra Shool</span><strong>{{ ex.nakshatraShool }}</strong></div>
-                <div class="kv-row"><span>Rahu Vasa</span><strong>{{ ex.rahuVasa }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.info.dishaShool') }}</span><strong>{{ term(ex.dishaShool) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.nakshatraShool') }}</span><strong>{{ term(ex.nakshatraShool) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.info.rahuVasa') }}</span><strong>{{ term(ex.rahuVasa) }}</strong></div>
               </div>
               <div class="mini-table">
-                <div class="kv-row"><span>Agnivasa (Homa)</span><strong>{{ ex.agnivasa }}</strong></div>
-                <div class="kv-row"><span>Shivavasa</span><strong>{{ ex.shivavasa }}</strong></div>
-                <div class="kv-row"><span>Chandravasa &amp; Homahuti</span><strong>{{ ex.chandravasa }} · {{ ex.homahuti }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.agnivasa') }}</span><strong>{{ term(ex.agnivasa) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.shivavasa') }}</span><strong>{{ term(ex.shivavasa) }}</strong></div>
+                <div class="kv-row"><span>{{ locale.t('panchang.ext.chandravasa') }}</span><strong>{{ term(ex.chandravasa) }} · {{ term(ex.homahuti) }}</strong></div>
               </div>
             </div>
           }
@@ -214,22 +215,22 @@ const STORAGE_KEY = 'panchang.accordions.v1';
 
         <!-- 7. Chandrabalam & Tarabalam -->
         <div class="acc-card">
-          <button type="button" class="acc-head" (click)="toggle('taraChandra')">
-            <span><strong>✨ Chandrabalam &amp; Tarabalam (Favorable Rashis &amp; Birth Nakshatras)</strong></span>
+          <button type="button" class="acc-head" (click)="toggle('taraChandra')" [attr.aria-expanded]="isOpen('taraChandra')">
+            <span><strong>✨ {{ locale.t('panchang.ext.taraTitle') }}</strong></span>
             <span class="acc-arrow">{{ isOpen('taraChandra') ? '▾' : '▸' }}</span>
           </button>
           @if (isOpen('taraChandra')) {
             <div class="acc-body">
               <div class="pill-group">
-                <span class="grp-lbl">Good Chandrabalam Rashis:</span>
+                <span class="grp-lbl">{{ locale.t('panchang.ext.goodChandrabalam') }}</span>
                 @for (r of ex.chandrabalamGoodRashis; track r) {
-                  <span class="tag-pill ok">{{ r }}</span>
+                  <span class="tag-pill ok">{{ term(r) }}</span>
                 }
               </div>
               <div class="pill-group">
-                <span class="grp-lbl">Good Tarabalam Nakshatras:</span>
+                <span class="grp-lbl">{{ locale.t('panchang.ext.goodTarabalam') }}</span>
                 @for (n of ex.tarabalamGoodNakshatras; track n) {
-                  <span class="tag-pill">{{ n }}</span>
+                  <span class="tag-pill">{{ term(n, 'nakshatra') }}</span>
                 }
               </div>
             </div>
@@ -239,22 +240,22 @@ const STORAGE_KEY = 'panchang.accordions.v1';
         <!-- 8. 12 Udaya Lagna & Panchaka Rahita -->
         @if (p.udayaLagnas?.length || p.panchakaRahitaPeriods?.length) {
           <div class="acc-card">
-            <button type="button" class="acc-head" (click)="toggle('lagnas')">
-              <span><strong>🌅 Udaya Lagna (Rising Signs) &amp; Panchaka Rahita Muhurta</strong></span>
+            <button type="button" class="acc-head" (click)="toggle('lagnas')" [attr.aria-expanded]="isOpen('lagnas')">
+              <span><strong>🌅 {{ locale.t('panchang.ext.lagnaTitle') }}</strong></span>
               <span class="acc-arrow">{{ isOpen('lagnas') ? '▾' : '▸' }}</span>
             </button>
             @if (isOpen('lagnas')) {
               <div class="acc-body">
                 <div class="tab-bar">
-                  <button type="button" class="tab-btn" [class.active]="lagnaTab() === 'lagna'" (click)="lagnaTab.set('lagna')">12 Udaya Lagnas ({{ p.udayaLagnas?.length ?? 0 }})</button>
-                  <button type="button" class="tab-btn" [class.active]="lagnaTab() === 'panchaka'" (click)="lagnaTab.set('panchaka')">Panchaka Rahita Windows ({{ p.panchakaRahitaPeriods?.length ?? 0 }})</button>
+                  <button type="button" class="tab-btn" [class.active]="lagnaTab() === 'lagna'" (click)="lagnaTab.set('lagna')">{{ locale.tf('panchang.ext.lagnaTab', { n: p.udayaLagnas?.length ?? 0 }) }}</button>
+                  <button type="button" class="tab-btn" [class.active]="lagnaTab() === 'panchaka'" (click)="lagnaTab.set('panchaka')">{{ locale.tf('panchang.ext.panchakaTab', { n: p.panchakaRahitaPeriods?.length ?? 0 }) }}</button>
                 </div>
                 <div class="period-grid">
                   @for (row of (lagnaTab() === 'lagna' ? (p.udayaLagnas ?? []) : (p.panchakaRahitaPeriods ?? [])); track row.startMinutes + row.name) {
                     <div class="period-pill" [class.is-shubh]="row.quality.includes('Good') || row.quality.includes('Shubh')" [class.is-ashubh]="row.quality.includes('Avoid') || row.quality.includes('Caution')">
-                      <strong>{{ row.name }}</strong>
+                      <strong>{{ term(row.name) }}</strong>
                       <span>{{ fmtRange(row.startMinutes, row.endMinutes) }}</span>
-                      <small>{{ row.quality }}</small>
+                      <small>{{ term(row.quality) }}</small>
                     </div>
                   }
                 </div>
@@ -266,8 +267,8 @@ const STORAGE_KEY = 'panchang.accordions.v1';
         <!-- 9. Calculation Credits & Transparency -->
         @if (ex.credits?.length) {
           <div class="acc-card credits-card">
-            <button type="button" class="acc-head" (click)="toggle('credits')">
-              <span><strong>🛡️ Calculation Credits, Astronomical Standards &amp; Timezone Verification</strong></span>
+            <button type="button" class="acc-head" (click)="toggle('credits')" [attr.aria-expanded]="isOpen('credits')">
+              <span><strong>🛡️ {{ locale.t('panchang.ext.creditsTitle') }}</strong></span>
               <span class="acc-arrow">{{ isOpen('credits') ? '▾' : '▸' }}</span>
             </button>
             @if (isOpen('credits')) {
@@ -347,6 +348,7 @@ const STORAGE_KEY = 'panchang.accordions.v1';
   `]
 })
 export class PanchangExtendedSectionsComponent implements OnInit {
+  readonly locale = inject(LocaleService);
   readonly panchang = input.required<PanchangData>();
   readonly clockMode = input<ClockFormatMode>('12h');
   /** Current time at the location in the Panchang-day frame, or null when not viewing today. */
@@ -422,14 +424,30 @@ export class PanchangExtendedSectionsComponent implements OnInit {
   }
 
   convertStr(raw: string): string {
-    return convertDisplayString(raw, this.clockMode(), this.sunriseMins());
+    return convertDisplayString(raw, this.clockMode(), this.sunriseMins(), this.locale.language());
   }
 
   convertEnd(mins: number): string {
-    return formatMinutesAsClock(mins, this.clockMode(), this.sunriseMins());
+    return formatMinutesAsClock(mins, this.clockMode(), this.sunriseMins(), this.locale.language());
   }
 
   fmtRange(startMins: number, endMins: number): string {
-    return formatMinutesRange(startMins, endMins, this.clockMode(), this.sunriseMins());
+    return formatMinutesRange(startMins, endMins, this.clockMode(), this.sunriseMins(), this.locale.language());
+  }
+
+  /** "Full night" / "Upto 04:12 PM" in the active language. */
+  upto(fullNight: boolean, endMins: number): string {
+    return fullNight ? this.locale.t('panchang.ext.fullNight') : this.locale.tf('panchang.ext.upto', { time: this.convertEnd(endMins) });
+  }
+
+  term(value: string | null | undefined, kind: 'nakshatra' | 'month' | 'general' = 'general'): string {
+    return this.locale.term(value, kind);
+  }
+
+  /** The API's panchakStatus is English-only; Hindi uses the bilingual Panchak badge instead. */
+  panchakStatusText(ex: NonNullable<PanchangData['extended']>): string {
+    if (this.locale.language() === 'en') return ex.panchakStatus;
+    const pk = ex.panchak;
+    return pk ? this.locale.pick(pk.statusBadgeHindi, pk.statusBadge) : ex.panchakStatus;
   }
 }

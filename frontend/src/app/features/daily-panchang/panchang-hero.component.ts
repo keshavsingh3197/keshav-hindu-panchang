@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
 import { PanchangData } from '../../core/models/panchang.models';
 import { ClockFormatMode, convertDisplayString, tithiElongationDeg } from './panchang-clock.util';
 import { MandalaArtComponent, MoonPhaseComponent } from './panchang-graphics.component';
@@ -10,39 +11,39 @@ import { MandalaArtComponent, MoonPhaseComponent } from './panchang-graphics.com
   imports: [MoonPhaseComponent, MandalaArtComponent],
   template: `
     @if (panchang(); as p) {
-      <section class="hero" aria-label="Today's Panchang summary">
+      <section class="hero" [attr.aria-label]="locale.t('panchang.hero.summaryLabel')">
         <app-mandala-art class="hero-mandala" [size]="340" color="#fed7aa" />
 
         <div class="hero-main">
           <div class="hero-text">
             <div class="badges">
               <span class="pill">
-                {{ schoolMode() === 'amanta' ? (p.extended?.amantaDayBanner || p.monthAmanta) : (p.extended?.purnimantaDayBanner || p.monthPurnimanta) }} • {{ p.paksha }}
+                {{ locale.term(schoolMode() === 'amanta' ? (p.extended?.amantaDayBanner || p.monthAmanta) : (p.extended?.purnimantaDayBanner || p.monthPurnimanta), 'month') }} • {{ locale.term(p.paksha) }}
               </span>
               @if (p.isAdhikaMaas) {
-                <span class="pill red">अधिक मास (Adhika Maas)</span>
+                <span class="pill red">{{ locale.t('panchang.hero.adhikaMaas') }}</span>
               }
               @for (sd of p.specialDays ?? []; track sd.id) {
-                <span class="pill gold">🪔 {{ sd.nameHindi }} · {{ sd.nameEnglish }}</span>
+                <span class="pill gold">🪔 {{ locale.term(locale.pick(sd.nameHindi, sd.nameEnglish), 'month') }}</span>
               }
               @if (p.extended?.panchak?.isActive) {
-                <span class="pill red">⚠️ {{ p.extended!.panchak!.typeNameHindi }} · {{ p.extended!.panchak!.statusBadge }}</span>
+                <span class="pill red">⚠️ {{ locale.pick(p.extended!.panchak!.typeNameHindi, p.extended!.panchak!.typeName) }} · {{ locale.pick(p.extended!.panchak!.statusBadgeHindi, p.extended!.panchak!.statusBadge) }}</span>
               }
             </div>
 
-            <h1>{{ p.formattedDate }}</h1>
+            <h1>{{ dateHeading() }}</h1>
             <p class="loc">
               📍 {{ p.location }}
               @if (p.locationMeta; as lm) {
-                <span class="loc-meta">{{ lm.latitude.toFixed(2) }}°, {{ lm.longitude.toFixed(2) }}° · {{ lm.timeZoneId }} ({{ offset() }}{{ lm.isDaylightSavingActive ? ' DST' : '' }})</span>
+                <span class="loc-meta">{{ lm.latitude.toFixed(2) }}°, {{ lm.longitude.toFixed(2) }}° · {{ lm.timeZoneId }} ({{ offset() }}{{ lm.isDaylightSavingActive ? ' ' + locale.t('panchang.hero.dst') : '' }})</span>
               }
             </p>
 
             <dl class="samvat-grid">
-              <div><dt>विक्रम संवत</dt><dd>{{ p.vikramSamvat }}</dd></div>
-              <div><dt>शक संवत</dt><dd>{{ p.shakaSamvat }}</dd></div>
-              <div><dt>पूर्णिमांत मास</dt><dd>{{ p.monthPurnimanta }}</dd></div>
-              <div><dt>अमांत मास</dt><dd>{{ p.monthAmanta }}</dd></div>
+              <div><dt>{{ locale.t('panchang.hero.vikramSamvat') }}</dt><dd>{{ p.vikramSamvat }}</dd></div>
+              <div><dt>{{ locale.t('panchang.hero.shakaSamvat') }}</dt><dd>{{ p.shakaSamvat }}</dd></div>
+              <div><dt>{{ locale.t('panchang.hero.purnimantaMonth') }}</dt><dd>{{ locale.term(p.monthPurnimanta, 'month') }}</dd></div>
+              <div><dt>{{ locale.t('panchang.hero.amantaMonth') }}</dt><dd>{{ locale.term(p.monthAmanta, 'month') }}</dd></div>
             </dl>
           </div>
 
@@ -50,12 +51,12 @@ import { MandalaArtComponent, MoonPhaseComponent } from './panchang-graphics.com
             <div class="moon-box">
               <app-moon-phase [elongation]="elongation()" [size]="112" />
               <div class="moon-cap">
-                <strong>{{ p.tithi }}</strong>
-                <span>{{ illumination() }}% चंद्र प्रकाश · {{ waxing() ? 'Waxing' : 'Waning' }}</span>
+                <strong>{{ locale.term(p.tithi) }}</strong>
+                <span>{{ locale.tf('panchang.hero.illumination', { pct: locale.formatNumber(illumination()) }) }} · {{ waxing() ? locale.t('panchang.hero.waxing') : locale.t('panchang.hero.waning') }}</span>
               </div>
             </div>
             <div class="abhijit">
-              <span class="a-lbl">✨ अभिजीत मुहूर्त (Abhijit)</span>
+              <span class="a-lbl">✨ {{ locale.t('panchang.card.abhijit') }}</span>
               <span class="a-val">{{ abhijit() }}</span>
             </div>
           </div>
@@ -63,7 +64,7 @@ import { MandalaArtComponent, MoonPhaseComponent } from './panchang-graphics.com
 
         <figure class="sutra">
           <blockquote lang="sa">🕉️ {{ p.dailySanskritSutra }}</blockquote>
-          <figcaption>अर्थ: {{ p.dailySutraMeaning }}</figcaption>
+          <figcaption>{{ locale.t('panchang.hero.meaning') }} {{ p.dailySutraMeaning }}</figcaption>
         </figure>
       </section>
     }
@@ -107,7 +108,16 @@ import { MandalaArtComponent, MoonPhaseComponent } from './panchang-graphics.com
   `]
 })
 export class PanchangHeroComponent {
+  readonly locale = inject(LocaleService);
   readonly panchang = input.required<PanchangData>();
+  /** Weekday + full date in the active language (the API's formattedDate is English-only). */
+  readonly dateHeading = computed(() => {
+    const p = this.panchang();
+    const key = (p.date || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(key)
+      ? this.locale.formatDate(key, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : p.formattedDate;
+  });
   readonly clockMode = input<ClockFormatMode>('12h');
   readonly schoolMode = input<'purnimanta' | 'amanta'>('purnimanta');
 
@@ -124,7 +134,7 @@ export class PanchangHeroComponent {
   readonly waxing = computed(() => (this.elongation() ?? 0) < 180);
 
   readonly abhijit = computed(() =>
-    convertDisplayString(this.panchang().abhijitMuhurat, this.clockMode(), this.panchang().extended?.sunriseMinutes ?? 406)
+    convertDisplayString(this.panchang().abhijitMuhurat, this.clockMode(), this.panchang().extended?.sunriseMinutes ?? 406, this.locale.language())
   );
 
   readonly offset = computed(() => {

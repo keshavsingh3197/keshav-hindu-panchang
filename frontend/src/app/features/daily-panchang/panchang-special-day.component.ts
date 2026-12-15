@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
 import { RouterLink } from '@angular/router';
 import { PanchangSpecialDay } from '../../core/models/panchang.models';
 import { DiyaArtComponent } from './panchang-graphics.component';
@@ -10,16 +11,16 @@ import { DiyaArtComponent } from './panchang-graphics.component';
   imports: [RouterLink, DiyaArtComponent],
   template: `
     @if (days().length) {
-      <section class="sd" aria-label="Today's special festival or vrat">
+      <section class="sd" [attr.aria-label]="locale.t('panchang.specialDay.label')">
         <div class="art"><app-diya-art [size]="104" /></div>
         <div class="body">
-          <span class="kicker">🪔 आज का विशेष पर्व / व्रत · Today's special observance</span>
+          <span class="kicker">🪔 {{ locale.t('panchang.specialDay.kicker') }}</span>
           @for (sd of days(); track sd.id) {
             <article class="item">
               <div class="name-row">
-                <h2>{{ sd.nameHindi }} <span class="en">({{ sd.nameEnglish }})</span></h2>
+                <h2>{{ locale.term(locale.pick(sd.nameHindi, sd.nameEnglish), 'month') }}</h2>
                 @if (sd.tithi) {
-                  <span class="tithi">{{ sd.tithi }}</span>
+                  <span class="tithi">{{ locale.term(sd.tithi) }}</span>
                 }
               </div>
               @if (sd.description) {
@@ -28,16 +29,16 @@ import { DiyaArtComponent } from './panchang-graphics.component';
               @if (sd.ritualsAndPujaVidhi || sd.fastingRules) {
                 <div class="meta">
                   @if (sd.ritualsAndPujaVidhi) {
-                    <div class="box"><strong>🙏 पूजा विधि · Puja Vidhi</strong><span>{{ sd.ritualsAndPujaVidhi }}</span></div>
+                    <div class="box"><strong>🙏 {{ locale.t('panchang.specialDay.pujaVidhi') }}</strong><span>{{ sd.ritualsAndPujaVidhi }}</span></div>
                   }
                   @if (sd.fastingRules) {
-                    <div class="box"><strong>🌿 व्रत नियम · Fasting</strong><span>{{ sd.fastingRules }}</span></div>
+                    <div class="box"><strong>🌿 {{ locale.t('panchang.specialDay.fasting') }}</strong><span>{{ sd.fastingRules }}</span></div>
                   }
                 </div>
               }
             </article>
           }
-          <a routerLink="/festivals" class="link">सभी व्रत व पर्व देखें →</a>
+          <a routerLink="/festivals" class="link">{{ locale.t('panchang.specialDay.viewAll') }}</a>
         </div>
       </section>
     }
@@ -67,5 +68,6 @@ import { DiyaArtComponent } from './panchang-graphics.component';
   `]
 })
 export class PanchangSpecialDayComponent {
+  readonly locale = inject(LocaleService);
   readonly days = input<PanchangSpecialDay[]>([]);
 }

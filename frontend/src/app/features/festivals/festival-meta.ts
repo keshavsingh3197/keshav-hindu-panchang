@@ -70,33 +70,43 @@ export const CATEGORY_LABELS: Record<CategoryKey | 'other', Bilingual> = {
   other: { hi: 'व्रत', en: 'Vrat' },
 };
 
-const MOTIF_ALT: Record<FestivalMotif, string> = {
-  diya: 'Illustration of a glowing clay diya lamp',
-  shiva: 'Illustration of a Shivling with tripundra and bilva leaves',
-  fullmoon: 'Illustration of a bright full moon over clouds',
-  newmoon: 'Illustration of a new-moon night with floating lamps',
-  lotus: 'Illustration of a pink lotus blooming on water',
-  flute: 'Illustration of a bansuri flute and a peacock feather',
-  bow: 'Illustration of Shri Rama\'s bow and arrow',
-  modak: 'Illustration of a plate of modaks with durva grass',
-  sun: 'Illustration of the sun rising over sacred waters',
-  kite: 'Illustration of a colourful kite in the sky',
-  holi: 'Illustration of bowls of gulal and Holi colours',
-  rakhi: 'Illustration of a decorated rakhi thread',
-  trishul: 'Illustration of a trishul with a red chunari',
-  kalash: 'Illustration of a kalash with mango leaves and coconut',
-  gada: 'Illustration of Hanuman\'s golden gada',
-  waves: 'Illustration of lamps floating on the Ganga',
-  veena: 'Illustration of Saraswati\'s veena with yellow flowers',
-  chakra: 'Illustration of a Rath Yatra chariot wheel and flags',
-  book: 'Illustration of an open scripture with a lamp',
-  tulsi: 'Illustration of a tulsi plant in a decorated planter',
-  snake: 'Illustration of a coiled cobra with a bowl of milk',
-  tree: 'Illustration of a banyan tree tied with sacred thread',
-  karwa: 'Illustration of the moon, a sieve and a karwa pot',
-  om: 'Illustration of the Om symbol in a lotus mandala',
-  bonfire: 'Illustration of the Holika Dahan bonfire',
+const MOTIF_ALT: Record<FestivalMotif, Bilingual> = {
+  diya: { hi: 'जलते हुए मिट्टी के दीपक का चित्र', en: 'Illustration of a glowing clay diya lamp' },
+  shiva: { hi: 'त्रिपुंड और बेलपत्र के साथ शिवलिंग का चित्र', en: 'Illustration of a Shivling with tripundra and bilva leaves' },
+  fullmoon: { hi: 'बादलों के ऊपर चमकते पूर्णिमा के चंद्रमा का चित्र', en: 'Illustration of a bright full moon over clouds' },
+  newmoon: { hi: 'अमावस्या की रात में तैरते दीपों का चित्र', en: 'Illustration of a new-moon night with floating lamps' },
+  lotus: { hi: 'जल में खिले गुलाबी कमल का चित्र', en: 'Illustration of a pink lotus blooming on water' },
+  flute: { hi: 'बाँसुरी और मोरपंख का चित्र', en: 'Illustration of a bansuri flute and a peacock feather' },
+  bow: { hi: 'श्रीराम के धनुष और बाण का चित्र', en: 'Illustration of Shri Rama\'s bow and arrow' },
+  modak: { hi: 'दूर्वा घास के साथ मोदक की थाली का चित्र', en: 'Illustration of a plate of modaks with durva grass' },
+  sun: { hi: 'पवित्र जल के ऊपर उगते सूर्य का चित्र', en: 'Illustration of the sun rising over sacred waters' },
+  kite: { hi: 'आकाश में रंग-बिरंगी पतंग का चित्र', en: 'Illustration of a colourful kite in the sky' },
+  holi: { hi: 'गुलाल और होली के रंगों की कटोरियों का चित्र', en: 'Illustration of bowls of gulal and Holi colours' },
+  rakhi: { hi: 'सजी हुई राखी का चित्र', en: 'Illustration of a decorated rakhi thread' },
+  trishul: { hi: 'लाल चुनरी के साथ त्रिशूल का चित्र', en: 'Illustration of a trishul with a red chunari' },
+  kalash: { hi: 'आम के पत्तों और नारियल के साथ कलश का चित्र', en: 'Illustration of a kalash with mango leaves and coconut' },
+  gada: { hi: 'हनुमान जी की स्वर्ण गदा का चित्र', en: 'Illustration of Hanuman\'s golden gada' },
+  waves: { hi: 'गंगा में प्रवाहित दीपों का चित्र', en: 'Illustration of lamps floating on the Ganga' },
+  veena: { hi: 'पीले फूलों के साथ माँ सरस्वती की वीणा का चित्र', en: 'Illustration of Saraswati\'s veena with yellow flowers' },
+  chakra: { hi: 'रथ यात्रा के पहिए और ध्वजों का चित्र', en: 'Illustration of a Rath Yatra chariot wheel and flags' },
+  book: { hi: 'दीपक के साथ खुले धर्मग्रंथ का चित्र', en: 'Illustration of an open scripture with a lamp' },
+  tulsi: { hi: 'सजे हुए गमले में तुलसी के पौधे का चित्र', en: 'Illustration of a tulsi plant in a decorated planter' },
+  snake: { hi: 'दूध के कटोरे के साथ नाग देवता का चित्र', en: 'Illustration of a coiled cobra with a bowl of milk' },
+  tree: { hi: 'पवित्र धागे से बंधे वट वृक्ष का चित्र', en: 'Illustration of a banyan tree tied with sacred thread' },
+  karwa: { hi: 'चंद्रमा, छलनी और करवा का चित्र', en: 'Illustration of the moon, a sieve and a karwa pot' },
+  om: { hi: 'कमल मंडल में ॐ प्रतीक का चित्र', en: 'Illustration of the Om symbol in a lotus mandala' },
+  bonfire: { hi: 'होलिका दहन की अग्नि का चित्र', en: 'Illustration of the Holika Dahan bonfire' },
 };
+
+export function festivalImageAlt(f: FestivalView, lang: 'hi' | 'en'): string {
+  const motif = MOTIF_ALT[f.motif];
+  if (lang === 'hi') {
+    const name = (f.nameHindi || f.nameEnglish || '').trim();
+    return name ? `${name} के लिए ${motif.hi}` : motif.hi;
+  }
+  const name = (f.nameEnglish || f.nameHindi || '').trim();
+  return name ? `${motif.en} for ${name}` : motif.en;
+}
 
 /** Ordered keyword rules: the first match wins. Keywords match the English name, lower-cased. */
 const MOTIF_RULES: [string[], FestivalMotif][] = [
@@ -273,7 +283,7 @@ export function toFestivalViews(items: FestivalItem[], today: Date): FestivalVie
         days: daysBetween(f.date, today),
         motif,
         image: `festival-art/${motif}.svg`,
-        imageAlt: `${MOTIF_ALT[motif]} for ${f.nameEnglish || f.nameHindi}`,
+        imageAlt: `${MOTIF_ALT[motif].en} for ${f.nameEnglish || f.nameHindi}`,
         deity: matchRule(DEITY_RULES, name) ?? 'other',
         regions: matchRule(REGION_RULES, name) ?? ['pan'],
         kind,
@@ -295,7 +305,7 @@ function icsText(value: string): string {
 }
 
 /** Builds a one-event all-day .ics file for the festival. */
-export function buildIcs(f: FestivalView, now: Date): string | null {
+export function buildIcs(f: FestivalView, now: Date, lang: 'hi' | 'en' = 'en'): string | null {
   const p = parseDayKey(f.dayKey);
   if (!p) return null;
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -304,7 +314,12 @@ export function buildIcs(f: FestivalView, now: Date): string | null {
   const end = `${next.getUTCFullYear()}${pad(next.getUTCMonth() + 1)}${pad(next.getUTCDate())}`;
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const uid = `${(f.id || start).replace(/[^A-Za-z0-9-]/g, '')}@panchang.keshavsingh.in`;
-  const description = [f.description, f.tithi && `Tithi: ${f.tithi}`, f.ritualsAndPujaVidhi && `Puja: ${f.ritualsAndPujaVidhi}`]
+  const summary = lang === 'hi'
+    ? (f.nameHindi || f.nameEnglish)
+    : (f.nameEnglish || f.nameHindi);
+  const tithiLabel = lang === 'hi' ? 'तिथि' : 'Tithi';
+  const pujaLabel = lang === 'hi' ? 'पूजा' : 'Puja';
+  const description = [f.description, f.tithi && `${tithiLabel}: ${f.tithi}`, f.ritualsAndPujaVidhi && `${pujaLabel}: ${f.ritualsAndPujaVidhi}`]
     .filter(Boolean).join('\n');
   return [
     'BEGIN:VCALENDAR',
@@ -316,7 +331,7 @@ export function buildIcs(f: FestivalView, now: Date): string | null {
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${start}`,
     `DTEND;VALUE=DATE:${end}`,
-    `SUMMARY:${icsText(`${f.nameHindi} (${f.nameEnglish})`)}`,
+    `SUMMARY:${icsText(summary)}`,
     `DESCRIPTION:${icsText(description)}`,
     'TRANSP:TRANSPARENT',
     'END:VEVENT',
